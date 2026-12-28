@@ -1,0 +1,33 @@
+# --- LaTeX -------------------------------------------------------------------
+# PDFs compiled from the .tex files in the article folder. Only PDFs directly in
+# that folder are ignored, so the figures in its subfolder img/ are uploaded.
+/article-fisher-rao-grad-flow-for-MDPs/*.pdf
+# The exception: a copy of main.pdf that is updated by hand from time to time
+# (see "Building the paper" in README.md).
+!/article-fisher-rao-grad-flow-for-MDPs/fisher-rao-MDPs-with-lean-appendix.pdf
+
+# Auxiliary files
+*.aux
+*.bbl
+*.bcf
+*.blg
+*.fdb_latexmk
+*.fls
+*.lof
+*.log
+*.lot
+*.nav
+*.out
+*.run.xml
+*.snm
+*.synctex.gz
+*.synctex(busy)
+*.toc
+*.vrb
+*.xdv
+
+# --- Lean --------------------------------------------------------------------
+# Build output and downloaded dependencies (several GB). All source files are
+# uploaded, including lakefile.toml, lake-manifest.json and lean-toolchain, which
+# fix the versions of Lean and Mathlib.
+.lake/
