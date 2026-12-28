@@ -6,7 +6,8 @@ public import FisherRaoMDP.WellPosedness
 /-!
 # Exponential convergence of the mirror descent flow
 
-`RegMDP.linear_convergence`: Theorem 2.8 of the paper for the mirror descent flow (2.10).
+* `RegMDP.linear_convergence`: Theorem 2.8 of the paper for the mirror descent flow (2.10).
+* `RegMDP.tendsto_V`: Remark 2.9 of the paper (pointwise convergence) for the same flow.
 
 With `y(t) = ∫ KL(π^*_τ | π_t) dd^{π^*_τ}_ρ` and `δ(t) = V^{π_t}_τ(ρ) - V^*_τ(ρ)`, the proof rests on
 the identity `y' = -(1 - γ) δ - τ y` (`RegMDP.IsMDFlow.hasDerivWithinAt_kl`).
@@ -239,6 +240,31 @@ theorem linear_convergence [MeasurableSpace.CountablyGenerated A] (hZ : M.IsMDFl
               exact tvDist_sq_le_klDiv ((klDiv_policy hκs hπ).1 s))
       _ = 2 * yt := integral_const_mul _ _
       _ ≤ 2 * exp (-M.τ * t) * y0 := by linarith
+
+open Filter in
+lemma tendsto_div_exp_sub_one (K : ℝ) :
+    Tendsto (fun t ↦ M.τ / ((1 - M.γ) * (exp (M.τ * t) - 1)) * K) atTop (𝓝 0) := by
+  have h1 : Tendsto (fun t ↦ (1 - M.γ) * (exp (M.τ * t) - 1)) atTop atTop :=
+    (tendsto_atTop_add_const_right _ (-1) (Real.tendsto_exp_atTop.comp
+      (tendsto_id.const_mul_atTop M.τ_pos))).const_mul_atTop M.one_sub_γ_pos
+  simpa using (h1.const_div_atTop M.τ).mul_const K
+
+open Filter in
+/-- **Remark 2.9**, for the mirror descent flow: `V^{π_t}_τ(s) → V^*_τ(s)` as `t → ∞`, for every
+`s ∈ S`. -/
+theorem tendsto_V [MeasurableSpace.CountablyGenerated A] (hZ : M.IsMDFlow (Ici 0) Z) (s : S) :
+    Tendsto (fun t ↦ M.V (M.policyB (Z t)) s) atTop (𝓝 (M.optV s)) := by
+  obtain ⟨v, -, hopt, -, -, -, κs, hκs, hs, -⟩ := M.dpp
+  have hv : M.optV = v := funext fun s ↦ by rw [optV, hopt, EReal.toReal_coe]
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds
+    (by simpa using (tendsto_div_exp_sub_one (M := M) (∫ s, (klDiv (κs s)
+      (M.policyB (Z 0) s)).toReal ∂M.occ κs (Measure.dirac s))).const_add (M.optV s))
+    (.of_forall fun t ↦ optV_le_V (M.memPiMu_policyB _) s) ?_
+  filter_upwards [eventually_gt_atTop 0] with t ht
+  have h := (linear_convergence hZ (hv ▸ hs) (Measure.dirac s) ht).1
+  rw [integral_dirac' _ _ (isBdd_V (M.memPiMu_policyB _)).1.stronglyMeasurable,
+    integral_dirac' _ _ M.isBdd_optV.1.stronglyMeasurable] at h
+  linarith
 
 end RegMDP
 

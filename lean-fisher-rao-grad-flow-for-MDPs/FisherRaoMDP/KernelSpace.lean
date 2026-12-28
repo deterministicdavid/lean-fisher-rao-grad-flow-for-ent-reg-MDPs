@@ -124,31 +124,6 @@ lemma ae_eq_of_toKerL1_eq (hf : IsL1 μ f) (hg : IsL1 μ g) (h : toKerL1 μ f = 
     (fun a ↦ f (s, a)) =ᵐ[μ] fun a ↦ g (s, a) :=
   (toKerL1_ae hf s).symm.trans (h ▸ toKerL1_ae hg s)
 
-/-- `p ↦ ∫_B p(s, a) μ(da)` is a continuous linear functional on `KerL1 S μ`. -/
-def setIntegralCLM (μ : Measure A) (s : S) (B : Set A) : KerL1 S μ →L[ℝ] ℝ :=
-  LinearMap.mkContinuous
-    { toFun p := ∫ a in B, ((p : S → Lp ℝ 1 μ) s : A → ℝ) a ∂μ
-      map_add' p q := by
-        rw [← integral_add (L1.integrable_coeFn _).integrableOn (L1.integrable_coeFn _).integrableOn]
-        refine integral_congr_ae (ae_restrict_of_ae ?_)
-        rw [FunLike.coe_add, Pi.add_apply]
-        exact Lp.coeFn_add _ _
-      map_smul' r p := by
-        rw [RingHom.id_apply, smul_eq_mul, ← integral_const_mul]
-        refine integral_congr_ae (ae_restrict_of_ae ?_)
-        rw [FunLike.coe_smul, Pi.smul_apply]
-        exact Lp.coeFn_smul _ _ }
-    1 fun p ↦ by
-      rw [one_mul]
-      refine le_trans ?_ (lp.norm_apply_le_norm (by simp) p s)
-      rw [L1.norm_eq_integral_norm]
-      exact (norm_integral_le_integral_norm _).trans (setIntegral_le_integral
-        (L1.integrable_coeFn _).norm (.of_forall fun _ ↦ norm_nonneg _))
-
-lemma setIntegralCLM_toKerL1 (hf : IsL1 μ f) (s : S) (B : Set A) :
-    setIntegralCLM μ s B (toKerL1 μ f) = ∫ a in B, f (s, a) ∂μ :=
-  integral_congr_ae (ae_restrict_of_ae (toKerL1_ae hf s))
-
 end KerL1
 
 lemma IsBdd.mul {X : Type*} [MeasurableSpace X] {f g : X → ℝ} (hf : IsBdd f) (hg : IsBdd g) :

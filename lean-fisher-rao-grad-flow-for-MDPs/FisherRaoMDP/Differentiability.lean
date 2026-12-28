@@ -224,9 +224,13 @@ lemma policyB_add (Z h : Bb (S × A)) (s : S) :
 /-! ### The resolvent as an operator on `B_b(S)` -/
 
 variable {M} in
-/-- `s ↦ (1 - γ)⁻¹ ∫ F dd^π(· | s)` is bounded and measurable. -/
-lemma isBdd_integral_occ (κ : Kernel S A) [IsMarkovKernel κ] {F : S → ℝ} (hF : IsBdd F) :
-    IsBdd fun s ↦ 1 / (1 - M.γ) * ∫ s', F s' ∂M.occ κ (Measure.dirac s) := by
+/-- The function `U(s) = (1 - γ)⁻¹ ∫ F dd^π(· | s)` is bounded and measurable, and it solves
+`U = F + γ P_π U`. -/
+lemma resolvent_spec (κ : Kernel S A) [IsMarkovKernel κ] {F : S → ℝ} (hF : IsBdd F) :
+    IsBdd (fun s ↦ 1 / (1 - M.γ) * ∫ s', F s' ∂M.occ κ (Measure.dirac s)) ∧
+      ∀ s, 1 / (1 - M.γ) * ∫ s', F s' ∂M.occ κ (Measure.dirac s) = F s
+        + M.γ * ∫ s₁, 1 / (1 - M.γ) * ∫ s', F s' ∂M.occ κ (Measure.dirac s₁)
+          ∂M.stateKernel κ s := by
   have hP : ∀ {U : S → ℝ}, IsBdd U → IsBdd fun s ↦ ∫ s', U s' ∂M.stateKernel κ s :=
     fun {U} ⟨hm, C, hC⟩ ↦ ⟨(hm.stronglyMeasurable.integral_kernel (κ := M.stateKernel κ)).measurable,
       C, fun s ↦ abs_integral_le_of_bdd hC⟩
@@ -236,10 +240,20 @@ lemma isBdd_integral_occ (κ : Kernel S A) [IsMarkovKernel κ] {F : S → ℝ} (
       rw [add_sub_add_left_eq_sub, ← mul_sub, ← integral_sub (hu.integrable _) (hv.integrable _),
         abs_mul, abs_of_nonneg M.γ_nonneg]
       exact mul_le_mul_of_nonneg_left (abs_integral_le_of_bdd h) M.γ_nonneg
-  convert hU using 2 with s
-  have h1 := M.resolvent (Measure.dirac s) hU hF fun s ↦ (congrFun hfix s).symm
-  rw [integral_dirac' _ _ hU.1.stronglyMeasurable] at h1
-  rw [← h1, ← mul_assoc, one_div, inv_mul_cancel₀ M.one_sub_γ_pos.ne', one_mul]
+  have h : (fun s ↦ 1 / (1 - M.γ) * ∫ s', F s' ∂M.occ κ (Measure.dirac s)) = U := by
+    ext s
+    have h1 := M.resolvent (Measure.dirac s) hU hF fun s ↦ (congrFun hfix s).symm
+    rw [integral_dirac' _ _ hU.1.stronglyMeasurable] at h1
+    rw [← h1, ← mul_assoc, one_div, inv_mul_cancel₀ M.one_sub_γ_pos.ne', one_mul]
+  refine ⟨h ▸ hU, fun s ↦ ?_⟩
+  rw [h]
+  exact (congrFun h s).trans (congrFun hfix s).symm
+
+variable {M} in
+/-- `s ↦ (1 - γ)⁻¹ ∫ F dd^π(· | s)` is bounded and measurable. -/
+lemma isBdd_integral_occ (κ : Kernel S A) [IsMarkovKernel κ] {F : S → ℝ} (hF : IsBdd F) :
+    IsBdd fun s ↦ 1 / (1 - M.γ) * ∫ s', F s' ∂M.occ κ (Measure.dirac s) :=
+  (resolvent_spec κ hF).1
 
 lemma isBdd_mul {X : Type*} [MeasurableSpace X] (g h : Bb X) : IsBdd fun x ↦ g x * h x :=
   ⟨g.isBdd.1.mul h.isBdd.1, ‖g‖ * ‖h‖, fun x ↦ by

@@ -1,3 +1,12 @@
+% Links to the Lean files in the appendix on the Lean formalisation:
+%   \leanonlinetrue    links to the repository on GitHub (works for every reader of the PDF),
+%   \leanonlinefalse   links to the local copy of the Lean project next to this folder.
+\newif\ifleanonline
+\leanonlinetrue
+% The repository, and the branch, tag or commit to link to. HEAD is the default branch.
+\newcommand{\leanrepo}{https://github.com/deterministicdavid/lean-fisher-rao-grad-flow-for-ent-reg-MDPs}
+\newcommand{\leanversion}{HEAD}
+
 \documentclass[11pt,letterpaper,twoside,reqno]{amsart}
 \usepackage{amsmath,amsfonts,amsbsy,amsgen,amscd,mathrsfs,amssymb,amsthm,mathtools,tensor}
 \usepackage{siunitx}
@@ -56,9 +65,12 @@ linkcolor=blue,  %choose some color if you want links to stand out
 \newcommand{\corr}[1]{{\color{magenta}#1}}
 
 % Lean formalisation (Appendix sec:lean).
-% Location of the Lean project: a path relative to the folder of this file. If the project is put
-% online, replace it by the address of the folder, e.g. https://github.com/.../lean-fisher-rao-grad-flow-for-MDPs
+% Location of the Lean project, chosen by the switch \ifleanonline at the top of this file.
+\ifleanonline
+\newcommand{\leanroot}{\leanrepo/blob/\leanversion/lean-fisher-rao-grad-flow-for-MDPs}
+\else
 \newcommand{\leanroot}{run:../lean-fisher-rao-grad-flow-for-MDPs}
+\fi
 \newcommand{\leanlink}[2]{{\hypersetup{runcolor=blue,urlcolor=blue}\href{\leanroot/FisherRaoMDP/#1.lean}{\mbox{#2}}}}
 \newcommand{\leanfile}[1]{\leanlink{#1}{\nolinkurl{FisherRaoMDP/#1.lean}}}
 \newcommand{\leanfileshort}[1]{\leanlink{#1}{\nolinkurl{#1.lean}}}
@@ -92,12 +104,23 @@ literate=
 {→}{{$\to$}}1
 {↦}{{$\mapsto$}}1
 {≤}{{$\le$}}1
+{≥}{{$\ge$}}1
+{ε}{{$\varepsilon$}}1
+{𝓝}{{$\mathcal{N}$}}1
 {≠}{{$\neq$}}1
 {∞}{{$\infty$}}1
 {∫}{{$\int$}}1
 {∂}{{$\partial$}}1
 {⨆}{{$\bigsqcup$}}1
 {⁻¹}{{$^{-1}$}}1
+{⊗ₘ}{{$\otimes_m$}}2
+{≪}{{$\ll$}}1
+{π}{{$\pi$}}1
+{θ}{{$\theta$}}1
+{Φ}{{$\Phi$}}1
+{•}{{$\cdot$}}1
+{⟪}{{$\langle$}}1
+{⟫}{{$\rangle$}}1
 {ᵐ}{{$^m$}}1
 {₀}{{$_0$}}1
 {α}{{$\alpha$}}1
@@ -975,7 +998,7 @@ Theorem \ref{thm:stability_mirror} quantifies the performance of $(\pi_t)_{t\ge 
 
 \begin{theorem}
 \label{thm:stability_mirror} 
-Assume that $\pi\in C(\mathbb{R}_+; \Pi_\mu)$  satisfies   \eqref{eq:FR_flow_approx} with some $Q:\mathbb{R}_+\to  B_b(S\times A)$. Then  for all $\rho\in \clP(S)$ and  $t>0$, 
+Assume that $\pi\in C(\mathbb{R}_+; \Pi_\mu)$  satisfies   \eqref{eq:FR_flow_approx} with some $Q:\mathbb{R}_+\to  B_b(S\times A)$ \corr{such that $\sup_{r\in[0,t]}\|Q_r\|_{B_b(S\times A)}<\infty$ for all $t>0$}. Then  for all $\rho\in \clP(S)$ and  $t>0$, 
 \begin{align}
 \label{eq:stability_estimate_statement}
 \begin{split}
@@ -984,7 +1007,7 @@ Assume that $\pi\in C(\mathbb{R}_+; \Pi_\mu)$  satisfies   \eqref{eq:FR_flow_app
 &\quad +2 \kappa   \int_0^t e^{\tau r } \left\|Q^{\pi_r}_\tau   -Q_r\right\|_{L^1\big(S\times A,  \rho_{\rm ref}\otimes \frac{\pi_r+ \pi_{\rm ref}}{2}\big)} dr\bigg)\,,
 \end{split}
 \end{align}
-where  $\pi^*_\tau$ is the optimal policy  defined in \eqref{eq:optimal_policy}, $\rho_{\rm ref} \in \clP(S)$ is a reference measure such that $\rho\ll \rho_{\rm ref}$, $\pi_{\rm ref}\in \clP(A|S)$ is a reference policy such that  $\mu\ll \pi_{\rm ref}$, and $\kappa\ge 1$ is the concentrability coefficient defined by
+where  $\pi^*_\tau$ is the optimal policy  defined in \eqref{eq:optimal_policy}, $\rho_{\rm ref} \in \clP(S)$ is a reference measure such that $\corr{d^{\pi^*_\tau}_\rho}\ll \rho_{\rm ref}$, $\pi_{\rm ref}\in \clP(A|S)$ is a reference policy such that  $\mu\ll \pi_{\rm ref}$, and $\kappa\ge 1$ is the concentrability coefficient defined by
 \begin{equation}
 \label{eq:concentration_coefficient}
 \kappa \coloneqq \left\|
@@ -994,7 +1017,7 @@ where  $\pi^*_\tau$ is the optimal policy  defined in \eqref{eq:optimal_policy},
 \pi^*_\tau }{\mathrm{d} \rho_{\rm ref}\otimes  \pi_{\rm{ref}} }
 \right\|_{L^\infty(S\times A, \rho_{\rm ref}\otimes  \pi_{\textrm{ref}})}\,.
 \end{equation}
-The estimate \eqref{eq:stability_estimate_statement} holds with  $Q^{\pi_r}_\tau   -Q_r$ replaced by $Q^{\pi_r}_\tau   -Q_r+ F_r$ for any measurable $F:\mathbb{R}_+\to B_b(S)$. 
+The estimate \eqref{eq:stability_estimate_statement} holds with  $Q^{\pi_r}_\tau   -Q_r$ replaced by $Q^{\pi_r}_\tau   -Q_r+ F_r$ for any measurable $F:\mathbb{R}_+\to B_b(S)$. \corr{In both cases, the integrand on the right-hand side is assumed to be measurable in $r$.}
 \end{theorem}
 \begin{remark}
 Theorem \ref{thm:stability_mirror} indicates that  the policies $(\pi_t)_{t\ge 0}$ 
@@ -1042,7 +1065,7 @@ the approximate Fisher--Rao flow \eqref{eq:FR_flow_approx} with  $Q_t(s,a) =\lan
 
 \begin{theorem}
 \label{thm:NPG_stability}
-Let $\rho\in \clP(S)$, $\bar{\theta}\in \bbH$ and  $R,\lambda\in C(\mathbb{R}_+; (0,\infty))$. Then there exists a unique $\theta \in C^1(\mathbb{R}_+; \bbH)$ satisfying \eqref{eq:npg_clipping} for all $t>0$. Moreover,  for all $t>0$, 
+Let $\rho\in \clP(S)$, $\bar{\theta}\in \bbH$ and  $R,\lambda\in C(\mathbb{R}_+; (0,\infty))$. Then there exists a unique $\theta \in C^1(\mathbb{R}_+; \bbH)$ satisfying \eqref{eq:npg_clipping} for all $t>0$. Moreover, \corr{if $d^{\pi^*_\tau}_\rho\ll\rho$, then} for all $t>0$, 
 \begin{align}
 \label{eq:stability_estimate_NPG}
 \begin{split}
@@ -1322,9 +1345,9 @@ Let $\pi,\pi'\in \Pi_\mu$ be such that $\pi(da|s)= \frac{\exp(f(s,a))\mu(da)}{\i
 \begin{proof}
 By Lemma \ref{lem:performance_diff}, for all $s\in S$,
 \begin{align*}
-|V^{\pi}_{\tau}(s)-V^{\pi'}_{\tau}(s) |&\le \frac{1}{1-\gamma}\left|\int_S\int_A\left(Q^{\pi'}_{\tau}(s',a)+\tau \ln \frac{\mathrm{d} \pi'}{\mathrm{d} \mu}(a|s')\right)(\pi-\pi')(da|s') d^{\pi}_{s}(ds')\right|\\
-&\quad +\frac{\tau}{1-\gamma} \int_S\int_A\ln \frac{\mathrm{d} \pi}{\mathrm{d} \pi'}(a|s')\pi(da|s')d^{\pi}_{s}(ds') \\
-&\le \frac{1}{1-\gamma}\left\| Q^{\pi'}_{\tau}+\tau \ln \frac{\mathrm{d} \pi'}{\mathrm{d} \mu}\right\|_{B_b(S\times A)}\| \pi-\pi'\|_{b\clM(A|S)} +\frac{\tau }{1-\gamma}\left\|\ln \frac{\mathrm{d}\pi}{\mathrm{d} \pi'}   \right\|_{B_b(S\times A)}.
+|V^{\corr{\pi'}}_{\tau}(s)-V^{\corr{\pi}}_{\tau}(s) |&\le \frac{1}{1-\gamma}\left|\int_S\int_A\left(Q^{\corr{\pi}}_{\tau}(s',a)+\tau \ln \frac{\mathrm{d} \corr{\pi}}{\mathrm{d} \mu}(a|s')\right)(\corr{\pi'-\pi})(da|s') d^{\corr{\pi'}}_{s}(ds')\right|\\
+&\quad +\frac{\tau}{1-\gamma} \int_S\int_A\ln \frac{\mathrm{d} \corr{\pi'}}{\mathrm{d} \corr{\pi}}(a|s')\corr{\pi'}(da|s')d^{\corr{\pi'}}_{s}(ds') \\
+&\le \frac{1}{1-\gamma}\left\| Q^{\corr{\pi}}_{\tau}+\tau \ln \frac{\mathrm{d} \corr{\pi}}{\mathrm{d} \mu}\right\|_{B_b(S\times A)}\| \pi-\pi'\|_{b\clM(A|S)} +\frac{\tau }{1-\gamma}\left\|\ln \frac{\mathrm{d}\corr{\pi'}}{\mathrm{d} \corr{\pi}}   \right\|_{B_b(S\times A)}.
 \end{align*}
 Thus, by \eqref{def:Q_fn}, for all $(s,a)\in S\times A$, 
 \[
@@ -1332,7 +1355,7 @@ Thus, by \eqref{def:Q_fn}, for all $(s,a)\in S\times A$,
 \]
 By Proposition \ref{prop:boundedness_Q},
 \begin{align*}
-\left\| Q^{\pi'}_{\tau}+\tau \ln \frac{\mathrm{d} \pi'}{\mathrm{d} \mu}\right\|_{B_b(S\times A)}& \le \frac{1}{1-\gamma}\left(\|c\|_{B_b(S\times A)}+2\tau\gamma \|f\|_{B_b(S\times A)}\right)+2\tau \|f\|_{B_b(S\times A)}\\
+\left\| Q^{\corr{\pi}}_{\tau}+\tau \ln \frac{\mathrm{d} \corr{\pi}}{\mathrm{d} \mu}\right\|_{B_b(S\times A)}& \le \frac{1}{1-\gamma}\left(\|c\|_{B_b(S\times A)}+2\tau\gamma \|f\|_{B_b(S\times A)}\right)+2\tau \|f\|_{B_b(S\times A)}\\
 & \le \frac{1}{1-\gamma}\left(\|c\|_{B_b(S\times A)}+2\tau  \|f\|_{B_b(S\times A)}\right).
 \end{align*}
 Combining the above inequalities yields the desired estimate.
@@ -2996,7 +3019,7 @@ and the map $(0,\infty)\ni R\mapsto \mathfrak{f}(\theta,\lambda, R)\in \bbH$ is 
 \end{proposition}
 \begin{proof}
 For each $R>0$,
-let $B_R=\{x\in \bbR^N\mid \|x\|_{\bbH}\le R\}$.
+let $B_R=\{x\in \corr{\bbH}\mid \|x\|_{\bbH}\le R\}$.
 By the definition of $f$ in  \eqref{eq:constrained_loss}, 
 \begin{align*}
 \mathfrak{f}(\theta,\lambda, R)
@@ -3527,8 +3550,9 @@ the dual pair
 $\langle \cdot, \cdot \rangle_\nu$
 defined in \eqref{eq:dual_pair}, 
 and  
-$\frac{\delta V^{\pi}_{\tau}(\rho)}{\delta \pi}\big|_{\nu}\in B_b(S\times A)$
+$\frac{\delta V^{\pi}_{\tau}(\rho)}{\delta \pi}\big|_{\nu}$
 defined in \eqref{eq:delta_V_delta_pi-intro}.
+\corr{If $\frac{\mathrm{d} d^{\pi}_{\rho}}{\mathrm{d} \nu}$ is bounded, then $\frac{\delta V^{\pi}_{\tau}(\rho)}{\delta \pi}\big|_{\nu}\in B_b(S\times A)$. Otherwise, the dual pair is still defined by the integral in \eqref{eq:dual_pair}, which converges absolutely, since $Q^{\pi}_\tau+\tau\ln\frac{\mathrm{d}\pi}{\mathrm{d}\mu}-V^{\pi}_\tau\in B_b(S\times A)$ and $\frac{\mathrm{d} d^{\pi}_{\rho}}{\mathrm{d} \nu}\in L^1(S,\nu)$.}
 \end{proposition}
 \begin{proof}
 Fix $\pi,\pi'\in \Pi_\mu \subset P(A|S)$. For each  $\varepsilon>0$ let $\pi^\varepsilon = \pi + \varepsilon(\pi'-\pi) \in \Pi_\mu$.
@@ -4144,14 +4168,20 @@ Convergence of various Runge–Kutta discretizations of the mirror flow, with al
 This appendix and all of the Lean code it describes were written by an AI system, Claude (Anthropic). The Lean code compiles and leaves no step unproved (see Section~\ref{sec:lean_project}), which means that Lean has checked the formal proofs completely. However, Lean cannot check that the formal definitions and statements say the same as the paper, and it does not check the text of this appendix. The Lean statements are therefore reproduced in full below, next to references to the corresponding results of the paper, so that readers can compare the two themselves. Table~\ref{tab:lean_notation} explains the notation used in the statements, and the definitions can be found in the linked files.
 
 \subsubsection*{Scope}
-Some of the results of this paper have been formalised in the proof assistant Lean~4~\cite{demoura2021lean}, using its mathematical library Mathlib~\cite{mathlib2020}. These are the Bellman equations of Appendix~\ref{sec:Bellman}, the performance difference lemma (Lemma~\ref{lem:performance_diff}), the convergence of policy mirror descent (Theorem~\ref{thm:convergence_mirror_steps}) with the lemmas used in its proof, and the main results on the Fisher--Rao flow \eqref{eq:FR_flow} and the mirror descent flow \eqref{eq:mirror_descent}: the equivalence of the two flows (Lemma~\ref{lemma:dpi_t}), the monotonicity of the value function (Proposition~\ref{prop:value_monotone}), global well-posedness (Theorem~\ref{thm:wp_MD}) and exponential convergence (Theorem~\ref{thm:linear_convergence}). For each of them, this appendix gives the formal statement and describes where the formal proof departs from the one in the paper.
+Most of the results of this paper have been formalised in the proof assistant Lean~4~\cite{demoura2021lean}, using its mathematical library Mathlib~\cite{mathlib2020}. These are the Bellman equations of Appendix~\ref{sec:Bellman}, the performance difference lemma (Lemma~\ref{lem:performance_diff}), the convergence of policy mirror descent (Theorem~\ref{thm:convergence_mirror_steps}) with the lemmas used in its proof, and the main results on the Fisher--Rao flow \eqref{eq:FR_flow} and the mirror descent flow \eqref{eq:mirror_descent}: the equivalence of the two flows (Lemma~\ref{lemma:dpi_t}), the monotonicity of the value function (Proposition~\ref{prop:value_monotone}), global well-posedness (Theorem~\ref{thm:wp_MD}), exponential convergence (Theorem~\ref{thm:linear_convergence}) and stability (Theorem~\ref{thm:stability_mirror}), and the application to natural policy gradients for log-linear policies (Theorem~\ref{thm:NPG_stability}). In addition, the policy gradient formula (Proposition~\ref{prop:pg}) and most of the auxiliary results of Sections~\ref{sec:prop_of_MDPs} and~\ref{sec:proof_main_results} have been formalised. For each of the results listed in Table~\ref{tab:lean_results}, this appendix gives the formal statement and describes where the formal proof departs from the one in the paper.
 
-The other results have not been formalised. In particular, this applies to the stability results, Theorems~\ref{thm:stability_mirror} and~\ref{thm:NPG_stability}. The three point lemma (Lemma~\ref{lem three point}) has been formalised only for the linear functionals needed here. In that case more is true than Lemma~\ref{lem three point} asserts, so we state and prove it separately as Lemma~\ref{lem:three_point_identity}.
+These are all theorems, propositions and lemmas of the paper, with the following exceptions. The formal model assumes $\tau>0$, so Proposition~\ref{prop:pg} is covered only in this case. In addition, a few auxiliary results have been left out, since the formal proofs do not need them. These are the chain rule for Hadamard differentiable functions (Lemma~\ref{lemma:chain_rule}), as Mathlib contains the chain rule for the Fr\'echet derivative, Lemmas~\ref{lemma:averaged_measure} and~\ref{lemma:absolute_continuity_kernel}, and Lemmas~\ref{lemma:project_continuity} and~\ref{lemma:stability_quadratic} and Proposition~\ref{prop:lipschitz_npg}, which are replaced by similar estimates (\leanname{mul_norm_sub_le_of_isMinOn} in \leanfileshort{QuadraticMin} and \leanname{exists_lipschitz_npgMin} in \leanfileshort{NaturalGradient}). The discussion of unregularised MDPs in Section~\ref{sec:unregularised} and the interpretation as natural gradient flows in Appendix~\ref{sec:natural_gradient_flows} contain no theorems or lemmas and have not been formalised.
+
+Theorem~\ref{thm:convergence_mirror_steps} needs the three point lemma (Lemma~\ref{lem three point}) only for linear functionals. In that case more is true than Lemma~\ref{lem three point} asserts, so we state and prove it separately as Lemma~\ref{lem:three_point_identity}.
 
 \subsection{The Lean project}
 \label{sec:lean_project}
 
-The code is in the folder \nolinkurl{lean-fisher-rao-grad-flow-for-MDPs}, located next to the folder of this paper. The source files are in its subfolder \texttt{FisherRaoMDP}, and all file names below are links to them. The project uses Lean 4.37.1 and Mathlib v4.37.1. It compiles without errors, which can be checked by running \texttt{lake exe cache get} followed by \texttt{lake build} in that folder. The proofs are complete, that is, they do not use Lean's placeholder \texttt{sorry}, and they depend only on Lean's three standard axioms (\texttt{propext}, \texttt{Classical.choice} and \texttt{Quot.sound}). Table~\ref{tab:lean_results} lists the results, whose names are in the namespace \texttt{FisherRaoMDP.RegMDP}, except for Pinsker's inequality, which is in \texttt{FisherRaoMDP}, and Table~\ref{tab:lean_notation} translates the notation.
+The code is available at
+\begin{equation*}
+\text{\hypersetup{urlcolor=blue}\small\url{\leanrepo}}
+\end{equation*}
+in the folder \nolinkurl{lean-fisher-rao-grad-flow-for-MDPs}, located next to the folder of this paper. The source files are in its subfolder \texttt{FisherRaoMDP}, and all file names below are links to them. The project uses Lean 4.37.1 and Mathlib v4.37.1. It compiles without errors, which can be checked by running \texttt{lake exe cache get} followed by \texttt{lake build} in that folder. The proofs are complete, that is, they do not use Lean's placeholder \texttt{sorry}, and they depend only on Lean's three standard axioms (\texttt{propext}, \texttt{Classical.choice} and \texttt{Quot.sound}). Table~\ref{tab:lean_results} lists the results, whose names are in the namespace \texttt{FisherRaoMDP.RegMDP}, except for Pinsker's inequality, \leanname{mul_norm_sub_le_of_isMinOn} and \leanname{three_point}, which are in \texttt{FisherRaoMDP}, and Table~\ref{tab:lean_notation} translates the notation.
 
 \begin{table}[ht]
 \centering
@@ -4166,6 +4196,7 @@ Lemma~\ref{lem:on_policy} & \leanname{on_policy} & \leanfileshort{Main} & minor 
 Lemma~\ref{lem:inverse_1-gammaP} & \leanname{resolvent} & \leanfileshort{Occupancy} & no Neumann series \\
 Lemma~\ref{lem:performance_diff} & \leanname{performance_difference} & \leanfileshort{PerformanceDifference} & via Lemma~\ref{lem:inverse_1-gammaP} \\
 Lemma~\ref{lem:three_point_identity} & \leanname{gap_eq_gap_add} & \leanfileshort{MirrorDescent} & new statement \\
+Lemma~\ref{lem three point} & \leanname{three_point} & \leanfileshort{ThreePoint} & proved, not cited \\
 \eqref{eq:mirror_descent_euler} $\Leftrightarrow$ \eqref{eq:mirror_des_direct_appendix} & \leanname{isMirrorDescent_iff} & \leanfileshort{MirrorDescent} & proved, not cited \\
 Lemma~\ref{lemma:pointwise_estimate} & \leanname{V_sub_le_gap} & \leanfileshort{PerformanceDifference} & no series \\
 Lemma~\ref{lemma:improve} & \leanname{V_succ_le} & \leanfileshort{MirrorDescent} & pointwise in $s$ \\
@@ -4180,10 +4211,27 @@ Pinsker's inequality & \leanname{tvDist_sq_le_klDiv} & \leanfileshort{Pinsker} &
 Theorem~\ref{thm:linear_convergence}, \eqref{eq:mirror_descent} & \leanname{linear_convergence} & \leanfileshort{FlowConvergence} & no Duhamel formula \\
 Proposition~\ref{prop:differentiability_Pi} & \leanname{hasFDerivAt_kerDens} & \leanfileshort{FisherRaoFlow} & Fr\'echet derivative \\
 Lemma~\ref{lemma:dpi_t} Item~\ref{item:from_MD_to_FR} & \leanname{IsMDFlow.isFRFlow} & \leanfileshort{FisherRaoFlow} & minor \\
-Bound on $\ln\frac{\mathrm d\pi_t}{\mathrm d\mu}$ & \leanname{IsFRFlow.exists_bound} & \leanfileshort{FisherRaoUniqueness} & new statement \\
+Bounds on $\ln\frac{\mathrm d\pi_t}{\mathrm d\mu}$ & \leanname{abs_log_density_le}, & \leanfileshort{LogDensityBound} & new statements \\
+& \multicolumn{2}{l}{\leanname{IsApproxFRFlow.exists_bound}} & \\
+& \leanname{IsFRFlow.exists_bound} & \leanfileshort{FisherRaoUniqueness} & new statement \\
 Theorem~\ref{thm:wp_MD}, \eqref{eq:FR_flow} & \leanname{exists_unique_frFlow} & \leanfileshort{FisherRaoUniqueness} & direct uniqueness \\
 Lemma~\ref{lemma:dpi_t} Item~\ref{item:from_FR_to_MD} & \leanname{IsFRFlow.exists_mdFlow} & \leanfileshort{FisherRaoUniqueness} & via uniqueness \\
 Theorem~\ref{thm:linear_convergence}, \eqref{eq:FR_flow} & \leanname{linear_convergence_frFlow} & \leanfileshort{FisherRaoUniqueness} & none \\
+Remark~\ref{rmk:convergence}, \eqref{eq:mirror_descent} & \leanname{tendsto_V} & \leanfileshort{FlowConvergence} & none \\
+Remark~\ref{rmk:convergence}, \eqref{eq:FR_flow} & \leanname{tendsto_V_frFlow} & \leanfileshort{FisherRaoUniqueness} & none \\
+Theorem~\ref{thm:stability_mirror} & \leanname{stability} & \leanfileshort{Stability} & conditions corrected \\
+Lemmas~\ref{lemma:project_continuity},~\ref{lemma:stability_quadratic} & \multicolumn{2}{l}{\leanname{mul_norm_sub_le_of_isMinOn}} & replaced by \\
+& & \leanfileshort{QuadraticMin} & one estimate \\
+Theorem~\ref{thm:NPG_stability} & \leanname{exists_unique_npgFlow}, & \leanfileshort{NaturalGradient} & no truncation, \\
+& \leanname{npg_stability} & & condition corrected \\
+Proposition~\ref{prop:boundedness_Q} & \leanname{log_density_V_Q_bounds} & \leanfileshort{Regularity} & minor \\
+Proposition~\ref{prop:Q_continuity} & \leanname{abs_Q_sub_le_of_policy} & \leanfileshort{Regularity} & none \\
+Proposition~\ref{prop:differentiablity_log_density} & \leanname{hasFDerivAt_normalise} & \leanfileshort{Regularity} & Fr\'echet derivative \\
+Proposition~\ref{prop:derivative_integral_logexp} & \multicolumn{2}{l}{\leanname{hasFDerivAt_integral_logPartition}} & Fr\'echet derivative \\
+& & \leanfileshort{Regularity} & \\
+Lemma~\ref{lemma:D_KL} & \leanname{bregman_eq_integral_klDiv} & \leanfileshort{Regularity} & more general \\
+Proposition~\ref{prop:pg} & \leanname{policy_gradient}, & \leanfileshort{PolicyGradient} & no continuity of $Q^\pi_\tau$ \\
+& \leanname{policy_gradient_density} & & in $\pi$ needed \\
 \bottomrule
 \end{tabular}
 \caption{The formalised results. An equation number after a theorem indicates the flow for which it has been formalised.}
@@ -4195,7 +4243,7 @@ Theorem~\ref{thm:linear_convergence}, \eqref{eq:FR_flow} & \leanname{linear_conv
 
 The basic definitions are in \leanfileshort{Defs}. Those of $d^\pi_\rho$, of the flat derivative and of the mirror descent update are in \leanfileshort{Occupancy}, \leanfileshort{PerformanceDifference} and \leanfileshort{MirrorDescent}, respectively. The formal setting differs from that of Section~\ref{sec:main_results_entropy_reg_MDPs} in the following points.
 \begin{itemize}
-\item No topology is used: $S$ and $A$ are measurable spaces. Theorems~\ref{thm:DPP},~\ref{thm:linear_convergence} and~\ref{thm:convergence_mirror_steps} and Proposition~\ref{prop:a_priori_bound_Z} assume in addition that the $\sigma$-algebra of $A$ is countably generated, which holds for every Polish space. This assumption is used only to prove that $h_n\mapsto \operatorname{KL}(\pi_n(\cdot|h_n)|\mu)$ is measurable (see \leanfileshort{KLMeasurable}).
+\item No topology is used: $S$ and $A$ are measurable spaces. Theorems~\ref{thm:DPP},~\ref{thm:linear_convergence},~\ref{thm:stability_mirror} and~\ref{thm:convergence_mirror_steps}, the bound \eqref{eq:stability_estimate_NPG}, Proposition~\ref{prop:a_priori_bound_Z} and Remark~\ref{rmk:convergence} assume in addition that the $\sigma$-algebra of $A$ is countably generated, which holds for every Polish space. This assumption is used only to prove that $h_n\mapsto \operatorname{KL}(\pi_n(\cdot|h_n)|\mu)$ is measurable (see \leanfileshort{KLMeasurable}).
 \item The measure $\bbP^\pi_s$ is constructed with the Ionescu--Tulcea theorem, which is available in Mathlib.
 \item The value function is defined as the sum of the expected discounted cost, a real number, and the expected discounted KL terms, an element of $[0,\infty]$. Since $c$ is bounded, this agrees with \eqref{eq:V_pi_tau}.
 \item Stationary policies are denoted by $\kappa$, $\kappa'$, $\eta$ instead of $\pi$, $\pi'$, and the parameter $\lambda$ of the mirror descent update by \texttt{L}, since $\lambda$ is a reserved symbol in Lean.
@@ -4234,6 +4282,15 @@ $\mu$\texttt{.tilted g} & the measure $\frac{e^{g(a)}}{\int_A e^{g(a')}\mu(da')}
 \texttt{M.IsMDFlow I Z} & $Z$ solves \eqref{eq:mirror_descent} on the set $I\subset\bbR$, see Section~\ref{sec:lean_flow} \\
 \texttt{M.kerDens} $\kappa$ & $\kappa$ as an element of the space of signed kernels with a density with respect to $\mu$, see Section~\ref{sec:lean_FR_flow} \\
 \texttt{M.IsFRFlow I} $\kappa$ & $(\kappa_t)_{t\in I}$ solves \eqref{eq:FR_flow} on $I\subset\bbR$ and is in $C^1(I;\Pi_\mu)$, see Section~\ref{sec:lean_FR_flow} \\
+\texttt{M.IsApproxFRFlow I Q} $\kappa$ & $(\kappa_t)_{t\in I}$ solves \eqref{eq:FR_flow_approx} on $I\subset[0,\infty)$ and is in $C(I;\Pi_\mu)$, see Section~\ref{sec:lean_FR_flow} \\
+\texttt{M.IsNPGFlow} $\rho$ \texttt{g R lam} $\theta$ \texttt{w} & $\theta$ solves \eqref{eq:npg_clipping} on $[0,\infty)$ with the minimisers $w_t$ of \eqref{eq:regularised_loss}, see Section~\ref{sec:lean_npg} \\
+\texttt{gibbsSet} $\mu$ & the set $M_\mu$, see \eqref{eq:M_f_mu} \\
+\texttt{M.normalise f} & the version $f-\ln\int_Ae^{f(\cdot,a')}\mu(da')\in B_b(S\times A)$ of $\ln\frac{\mathrm d\boldsymbol\pi(f)}{\mathrm d\mu}$ \\
+\texttt{M.bregman} $\nu$ \texttt{f g} & $D_\nu(f,g)$, see \eqref{eq:bregman_Dfg} \\
+\texttt{mixKernel} $\varepsilon$ $\kappa$ $\kappa'$ & the policy $(1-\varepsilon)\kappa+\varepsilon\kappa'$, for $\varepsilon\in[0,1]$ \\
+$\rho$ $\otimes_m$ $\kappa$ & the measure $(\rho\otimes\kappa)(ds,da)=\kappa(da|s)\rho(ds)$ \\
+\texttt{l1Err} $\rho$ $\kappa$ $\kappa'$ $\varphi$ & $\|\varphi\|_{L^1(S\times A,\rho\otimes\frac{\kappa+\kappa'}2)}$ \\
+\texttt{m.rnDeriv m'}, \texttt{essSup f m} & the density $\frac{\mathrm dm}{\mathrm dm'}$ and the essential supremum of $f\ge0$ with respect to $m$, both with values in $[0,\infty]$ \\
 \texttt{f =}$^m$\texttt{[}$\mu$\texttt{] g} & $f=g$ $\mu$-almost everywhere \\
 \bottomrule
 \end{tabular}
@@ -4323,10 +4380,10 @@ As in the paper, the proof first shows that for all $s\in S$,
 \end{equation}
 where $F(s)=\int_A\frac{\delta V^{\pi'}_\tau}{\delta\pi}(s,a)(\pi-\pi')(da|s)+\tau\operatorname{KL}(\pi(\cdot|s)|\pi'(\cdot|s))$. It then applies the integrated form of Lemma~\ref{lem:inverse_1-gammaP} given above.
 
-\subsection{A three point identity}
+\subsection{The three point lemma}
 \label{sec:lean_three_point}
 
-In the proof of Theorem~\ref{thm:convergence_mirror_steps}, the three point lemma (Lemma~\ref{lem three point}) is applied only to the linear functional $m\mapsto\frac1\lambda\int_A\frac{\delta V^{\pi^n}_\tau}{\delta\pi}(s,a)(m(da)-\pi^n(da|s))$. For this functional the inequality is an equality, which has a short direct proof. This is the statement that has been formalised.
+In the proof of Theorem~\ref{thm:convergence_mirror_steps}, the three point lemma (Lemma~\ref{lem three point}) is applied only to the linear functional $m\mapsto\frac1\lambda\int_A\frac{\delta V^{\pi^n}_\tau}{\delta\pi}(s,a)(m(da)-\pi^n(da|s))$. For this functional the inequality is an equality, which has a short direct proof. The formal proof of Theorem~\ref{thm:convergence_mirror_steps} uses this identity, which is Lemma~\ref{lem:three_point_identity}. The general case is treated at the end of this section.
 
 \begin{lemma}[Three point identity]
 \label{lem:three_point_identity}
@@ -4372,7 +4429,38 @@ lemma gap_eq_gap_add (hL : 0 < L) (hκ : M.MemPiMu κ) (hη : M.MemPiMu η)
 \end{leancode}
 Here $\kappa$ and $\kappa'$ are the policies $\pi$ and $\pi'$ of Lemma~\ref{lem:three_point_identity}, and \texttt{hmin} is \eqref{eq:three_point_min}. That $\pi'\in\Pi_\mu$ is the separate lemma \leanname{memPiMu_of_min} in the same file. The formal proof is the one given above, and \eqref{eq:gibbs_identity} is \leanname{integral_add_klDiv_eq} in \leanfileshort{Gibbs}.
 
-Compared with Lemma~\ref{lem three point}, the functional is linear instead of convex, and the conclusion is an equality instead of an inequality. The minimum is taken over $\clP(A)$, as in the update \eqref{eq:mirror_des_direct_appendix}, instead of $M_\mu$, and the existence and uniqueness of the minimiser are part of the proof. The flat derivative of the KL divergence, on which the general case relies, is not needed.
+Compared with Lemma~\ref{lem three point}, the functional is linear instead of convex, and the conclusion is an equality instead of an inequality. The minimum is taken over $\clP(A)$, as in the update \eqref{eq:mirror_des_direct_appendix}, instead of $M_\mu$, and the existence and uniqueness of the minimiser are part of the proof.
+
+\subsubsection*{Lemma~\ref{lem three point} (three point lemma)} File: \leanfile{ThreePoint}.
+\begin{leancode}
+theorem three_point {G : Measure α → ℝ} (hG : ConvexOn ℝ≥0 (gibbsSet μ) G)
+    {m' mstar m : Measure α} (hm' : m' ∈ gibbsSet μ) (hs : mstar ∈ gibbsSet μ)
+    (hmin : IsMinOn (fun m ↦ G m + (klDiv m m').toReal) (gibbsSet μ) mstar)
+    (hm : m ∈ gibbsSet μ) :
+    G mstar + (klDiv m mstar).toReal + (klDiv mstar m').toReal
+      ≤ G m + (klDiv m m').toReal
+\end{leancode}
+Here $\mu$ is a probability measure on a measurable space $\alpha$, which plays the role of $A$. The function \texttt{G} is defined for all measures on $\alpha$, but only its values on $M_\mu$ matter. The hypothesis \texttt{hG} says that $M_\mu$ is convex, which is proved in \leanname{convex_gibbsSet} in the same file, and that $G(am+b\tilde m)\le aG(m)+bG(\tilde m)$ for all $m,\tilde m\in M_\mu$ and $a,b\ge0$ with $a+b=1$. The hypothesis \texttt{hmin} says that \texttt{mstar}, which is $m^*$, minimises $m\mapsto G(m)+\operatorname{KL}(m|m')$ over $M_\mu$. As in the paper, the existence of $m^*$ is assumed.
+
+The paper cites this lemma. The formal proof does not use the flat derivative of the KL divergence. It rests on the following estimate. Let $m,m^*\in M_\mu$, let $h\in B_b(A)$ be a version of $\ln\frac{\mathrm dm}{\mathrm dm^*}$, and let $m_\varepsilon=(1-\varepsilon)m^*+\varepsilon m$ for $\varepsilon\in[0,1]$. Then
+\begin{equation}
+\label{eq:lean_mixture}
+\left|\ln\frac{\mathrm dm_\varepsilon}{\mathrm dm^*}\right|=\left|\ln\left(1-\varepsilon+\varepsilon e^{h}\right)\right|\le\varepsilon e^{\|h\|_{B_b(A)}}\,,\qquad \operatorname{KL}(m_\varepsilon|m^*)\le20\,\varepsilon^2e^{2\|h\|_{B_b(A)}}\,.
+\end{equation}
+The first bound follows from $\varepsilon h\le\ln(1-\varepsilon+\varepsilon e^h)\le\varepsilon(e^h-1)$. The second bound follows from the first one, since the KL divergence of $e^g\,dm^*/\int_Ae^gdm^*$ from $m^*$ is $O(\|g\|^2)$, as shown below after \eqref{eq:lean_tilted}. In particular, $m_\varepsilon\in M_\mu$.
+
+Now let $m',m^*,m$ be as in Lemma~\ref{lem three point}, and let $q\in B_b(A)$ be a version of $\ln\frac{\mathrm dm^*}{\mathrm dm'}$. Then $\operatorname{KL}(\tilde m|m')=\operatorname{KL}(\tilde m|m^*)+\int_Aq\,d\tilde m$ for all $\tilde m\in M_\mu$. For $\varepsilon\in(0,1)$, the minimality of $m^*$ and the convexity of $G$ give
+\begin{equation*}
+\begin{split}
+G(m^*)+\operatorname{KL}(m^*|m')&\le G(m_\varepsilon)+\operatorname{KL}(m_\varepsilon|m')\\
+&\le(1-\varepsilon)G(m^*)+\varepsilon G(m)+\operatorname{KL}(m_\varepsilon|m^*)+(1-\varepsilon)\int_Aq\,dm^*+\varepsilon\int_Aq\,dm\,.
+\end{split}
+\end{equation*}
+Here $\int_Aq\,dm^*=\operatorname{KL}(m^*|m')$ and $\int_Aq\,dm=\operatorname{KL}(m|m')-\operatorname{KL}(m|m^*)$. Hence
+\begin{equation*}
+\varepsilon\left(G(m^*)+\operatorname{KL}(m|m^*)+\operatorname{KL}(m^*|m')-G(m)-\operatorname{KL}(m|m')\right)\le\operatorname{KL}(m_\varepsilon|m^*)\,.
+\end{equation*}
+By \eqref{eq:lean_mixture} the right-hand side is $O(\varepsilon^2)$. Dividing by $\varepsilon$ and letting $\varepsilon\searrow0$ gives the lemma.
 
 \subsection{Policy mirror descent}
 \label{sec:lean_mirror_descent}
@@ -4584,7 +4672,9 @@ Both terms on the left-hand side are non-negative. The first bound of the theore
 
 A solution of the Fisher--Rao flow \eqref{eq:FR_flow} is a function of time with values in $\Pi_\mu\subset b\clM(A|S)$. In Lean, a signed kernel $f(s,a)\mu(da)$ is represented by the family $(f(s,\cdot))_{s\in S}$ of its densities, which is a bounded family in $L^1(A,\mu)$. The norm of such a family is $\sup_{s\in S}\int_A|f(s,a)|\mu(da)$, which is the norm of the kernel in $b\clM(A|S)$. For differences of policies in $\Pi_\mu$ this is proved in \leanname{norm_kerDens_sub} in \leanfileshort{KernelSpace}. The element given by a policy $\kappa$ is \texttt{M.kerDens} $\kappa$.
 
-For $\kappa:\bbR\to\clP(A|S)$ and $I\subset\bbR$, \texttt{M.IsFRFlow I} $\kappa$ means that $\kappa_t\in\Pi_\mu$ for all $t\in I$, that $t\mapsto\kappa_t$ is differentiable on $I$ in this norm, relative to $I$, with the right-hand side of \eqref{eq:FR_flow} as derivative, and that this derivative is continuous on $I$. This is the requirement $\kappa\in C^1(I;\Pi_\mu)$ of the paper together with \eqref{eq:FR_flow}. In this section, $\kappa$ and $\kappa'$ always denote functions of time in the Lean statements, whereas $\kappa_0$ is a single policy.
+For $\kappa:\bbR\to\clP(A|S)$ and $I\subset\bbR$, \texttt{M.IsFRFlow I} $\kappa$ means that $\kappa_t\in\Pi_\mu$ for all $t\in I$, that $t\mapsto\kappa_t$ is differentiable on $I$ in this norm, relative to $I$, with the right-hand side of \eqref{eq:FR_flow} as derivative, and that this derivative is continuous on $I$. This is the requirement $\kappa\in C^1(I;\Pi_\mu)$ of the paper together with \eqref{eq:FR_flow}.
+
+For the approximate flow \eqref{eq:FR_flow_approx} with $Q:\bbR\to B_b(S\times A)$ and for $I\subset[0,\infty)$, \texttt{M.IsApproxFRFlow I Q} $\kappa$ means that $\kappa_t\in\Pi_\mu$ for all $t\in I$, that $t\mapsto\kappa_t$ is continuous on $I$ in this norm, and that it is differentiable at all $t\in I$ with $t>0$, relative to $I$, with the right-hand side of \eqref{eq:FR_flow_approx} as derivative. Nothing is assumed about the dependence of $Q_t$ on $t$. Every solution of \eqref{eq:FR_flow} is a solution of \eqref{eq:FR_flow_approx} with $Q_t=Q^{\kappa_t}_\tau$. In this section, $\kappa$ and $\kappa'$ always denote functions of time in the Lean statements, whereas $\kappa_0$ is a single policy.
 
 \subsubsection*{Proposition~\ref{prop:differentiability_Pi} (differentiability of $\boldsymbol\pi$)} File: \leanfile{FisherRaoFlow}.
 \begin{leancode}
@@ -4604,32 +4694,55 @@ theorem IsMDFlow.isFRFlow {I : Set ℝ} {Z : ℝ → Bb (S × A)} (hZ : M.IsMDFl
 \end{leancode}
 As in Section~\ref{sec:convergence_FR_flow}, this follows from the chain rule. The continuity of the derivative is obtained from the Lipschitz estimate \eqref{eq:lean_FR_lipschitz} below.
 
-\subsubsection*{A bound on the log-densities} File: \leanfile{FisherRaoUniqueness}.
+\subsubsection*{Log-densities, approximate flow} File: \leanfile{LogDensityBound}.
 \begin{leancode}
-theorem IsFRFlow.exists_bound (hT : 0 ≤ T) (hκ : M.IsFRFlow (Icc 0 T) κ) :
-    ∃ L, ∀ t ∈ Icc 0 T, ∃ Z, κ t = M.policyB Z ∧ M.Normalised Z ∧ ‖Z‖ ≤ L
+theorem abs_log_density_le {T B : ℝ} {Z q : ℝ → Bb (S × A)} (hN : ∀ t ∈ Icc 0 T, M.Normalised (Z t))
+    (hq : ∀ t ∈ Icc 0 T, ‖q t‖ ≤ B)
+    (hc : ContinuousOn (fun r ↦ toKerL1 M.μ (M.dens (Z r))) (Icc 0 T))
+    (hd : ∀ t ∈ Ioc 0 T, HasDerivWithinAt (fun r ↦ toKerL1 M.μ (M.dens (Z r)))
+      (toKerL1 M.μ fun x ↦ -M.centred (q t) (Z t) x * M.dens (Z t) x) (Icc 0 T) t)
+    {t : ℝ} (ht : t ∈ Icc 0 T) (s : S) : ∀ᵐ a ∂M.μ, |Z t (s, a)| ≤ ‖Z 0‖ + 2 * B * t
 \end{leancode}
-Here \texttt{Icc 0 T} is the interval $[0,T]$, and \texttt{M.Normalised Z} means that $\int_Ae^{Z(s,a)}\mu(da)=1$ for all $s\in S$, so that $Z$ is a version of $\ln\frac{\mathrm d\pi_t}{\mathrm d\mu}$, where $\pi_t=\kappa_t$. Thus, for every solution $\pi\in C^1([0,T];\Pi_\mu)$ of \eqref{eq:FR_flow},
+Here \texttt{Icc 0 T} and \texttt{Ioc 0 T} are the intervals $[0,T]$ and $(0,T]$, and \texttt{M.Normalised Z} means that $\int_Ae^{Z(s,a)}\mu(da)=1$ for all $s\in S$. The element of the space of kernels described above with density $f$ is \texttt{toKerL1 M.}$\mu$\texttt{ f}, the density of $\boldsymbol\pi(Z)$ is \texttt{M.dens Z}, and \texttt{M.centred q Z} is the function $q+\tau Z-\int_A(q+\tau Z)(\cdot,a')\boldsymbol\pi(Z)(da'|\cdot)$. With $\pi_t=\boldsymbol\pi(Z_t)$ and $p_t=\frac{\mathrm d\pi_t}{\mathrm d\mu}=e^{Z_t}$, the hypotheses \texttt{hc} and \texttt{hd} say that $\pi$ is continuous on $[0,T]$ and solves
+\begin{equation}
+\label{eq:lean_approx_flow}
+\partial_t\pi_t(da|s)=-\left(q_t(s,a)+\tau\ln p_t(a|s)-\int_A(q_t(s,a')+\tau\ln p_t(a'|s))\pi_t(da'|s)\right)\pi_t(da|s)
+\end{equation}
+on $(0,T]$, which is the approximate Fisher--Rao flow \eqref{eq:FR_flow_approx} with $Q_t=q_t$. The statement is that if $\|q_t\|_{B_b(S\times A)}\le B$ for all $t\in[0,T]$, then for all $t\in[0,T]$ and $s\in S$,
+\begin{equation}
+\label{eq:lean_log_bound_approx}
+|\ln p_t(\cdot|s)|\le\|\ln p_0\|_{B_b(S\times A)}+2Bt\quad\mu\text{-almost everywhere.}
+\end{equation}
+This statement is not in the paper. No regularity of $t\mapsto q_t$ is needed. It is used in the following form (\leanname{IsApproxFRFlow.exists_bound} in the same file): if $\pi\in C([0,T];\Pi_\mu)$ solves \eqref{eq:FR_flow_approx} on $(0,T]$ and $\sup_{t\in[0,T]}\|Q_t\|_{B_b(S\times A)}<\infty$, then
 \begin{equation}
 \label{eq:lean_log_bound}
 \sup_{t\in[0,T]}\left\|\ln\frac{\mathrm d\pi_t}{\mathrm d\mu}\right\|_{B_b(S\times A)}<\infty
 \end{equation}
-for suitable versions of the densities. This statement is not in the paper. For each fixed $t$ the norm is finite by the definition of $\Pi_\mu$, but a bound that is uniform in $t$ does not follow directly from the continuity of $t\mapsto\pi_t$, since the norm of $b\clM(A|S)$ does not control log-densities.
+for suitable versions of the densities. For each fixed $t$ the norm is finite by the definition of $\Pi_\mu$, but a bound that is uniform in $t$ does not follow directly from the continuity of $t\mapsto\pi_t$, since the norm of $b\clM(A|S)$ does not control log-densities.
 
-The proof is as follows. Let $p_t=\frac{\mathrm d\pi_t}{\mathrm d\mu}$, and let $C$ be an upper bound for $\|\partial_t\pi_t\|_{b\clM(A|S)}$ on $[0,T]$, which exists since $\partial_t\pi_t$ is continuous in $t$. By \eqref{eq:FR_flow}, $\int_A|\frac{\delta V^{\pi_t}_\tau}{\delta\pi}(s,a)|p_t(a|s)\mu(da)\le C$ for all $s\in S$.
-\begin{itemize}
-\item \emph{$V^{\pi_t}_\tau$ is bounded uniformly in $t\in[0,T]$.} It is bounded from below by $-(1-\gamma)^{-1}\|c\|_{B_b(S\times A)}$. For the upper bound, fix $t_0\in[0,T]$, let $L_0=\|\ln p_{t_0}\|_{B_b(S\times A)}$, and let $t\in[0,T]$ be such that $\|\pi_t-\pi_{t_0}\|_{b\clM(A|S)}\le\frac14$. Let $m=\sup_{s\in S}V^{\pi_t}_\tau(s)$ and $K=(1-\gamma)m-\|c\|_{B_b(S\times A)}-1$. We claim that $K\le8C+2\tau(L_0+2)$. Suppose not, and choose $s_1\in S$ with $V^{\pi_t}_\tau(s_1)>m-1$. Then $\frac{\delta V^{\pi_t}_\tau}{\delta\pi}(s_1,\cdot)\le\tau\ln p_t(\cdot|s_1)-K$. With all functions evaluated at the state $s_1$, this gives
+For the proof of the upper bound in \eqref{eq:lean_log_bound_approx}, fix $s\in S$, let $k=e^{\|\ln p_0\|_{B_b(S\times A)}}$ and $f_t=e^{-2Bt}p_t(\cdot|s)$, and consider the function $\Phi(t)=\int_A(f_t-k)^+d\mu$ on $[0,T]$. It is continuous, since $t\mapsto f_t\in L^1(A,\mu)$ is continuous, and $\Phi(0)=0$. Let $t_0\in(0,T]$ and $E=\{f_{t_0}>k\}$. Then $\Phi(t)\ge\int_E(f_t-k)\,d\mu$ for all $t$, with equality for $t=t_0$. By \eqref{eq:lean_approx_flow}, the derivative of the right-hand side at $t_0$ is
 \begin{equation*}
-|p_t-p_{t_0}|\ge p_t-\frac2K\left|\frac{\delta V^{\pi_t}_\tau}{\delta\pi}\right|p_t-e^{L_0-\frac K{2\tau}}p_t\,.
+-e^{-2Bt_0}\left(\int_E\Big(q_{t_0}-\int_Aq_{t_0}d\pi_{t_0}\Big)d\pi_{t_0}+\tau\int_E\Big(\ln p_{t_0}-\int_A\ln p_{t_0}d\pi_{t_0}\Big)d\pi_{t_0}+2B\pi_{t_0}(E|s)\right)\le0\,,
 \end{equation*}
-Indeed, if $\ln p_t\ge\frac K{2\tau}$, then $p_{t_0}\le e^{L_0}\le e^{L_0-\frac K{2\tau}}p_t$, and otherwise $\frac{\delta V^{\pi_t}_\tau}{\delta\pi}\le-\frac K2$, so that the right-hand side is negative. Integration against $\mu$ gives $\|\pi_t-\pi_{t_0}\|_{b\clM(A|S)}\ge1-\frac{2C}K-e^{L_0-\frac K{2\tau}}\ge\frac12$, a contradiction. This proves the claim, and hence an upper bound for $V^{\pi_t}_\tau$ for all $t$ in a neighbourhood of $t_0$ in $[0,T]$. Since $[0,T]$ is compact, finitely many such neighbourhoods cover it.
-\item \emph{Upper bound for $\ln p_t$.} By the first step there is $M_0\ge0$ with $|Q^{\pi_t}_\tau-V^{\pi_t}_\tau|\le M_0$ for all $t\in[0,T]$. Let $k=\max(\|\ln p_0\|_{B_b(S\times A)},\frac{M_0}\tau+1)$. Fix $s\in S$ and $E\in\clB(A)$ with $\mu(E)>0$, and let $u(t)=\pi_t(E|s)$. Then $u(0)\le e^k\mu(E)$. Since $x\ln x\ge kx+x-e^k$ for all $x>0$, whenever $u(t)=e^k\mu(E)$ we have
+where the state $s$ is omitted. Indeed, the first integral is at least $-2B\pi_{t_0}(E|s)$. The second one is non-negative because $E$ is a superlevel set of $p_{t_0}$, on which $\ln p_{t_0}$ is on average at least as large as its mean. Hence for all $\varepsilon>0$ and $t_0\in(0,T]$ we have $\Phi(t)\ge\Phi(t_0)-\varepsilon(t_0-t)$ for all $t<t_0$ close to $t_0$. Since $\Phi$ is continuous, this implies that $\Phi(0)\ge\Phi(t_0)-\varepsilon t_0$ for all $t_0\in[0,T]$ and $\varepsilon>0$. Therefore $\Phi=0$, which is the upper bound. The lower bound is proved in the same way with $f_t=-e^{2Bt}p_t(\cdot|s)$ and $k=-e^{-\|\ln p_0\|_{B_b(S\times A)}}$.
+
+\subsubsection*{Log-densities, exact flow} File: \leanfile{FisherRaoUniqueness}.
+\begin{leancode}
+theorem IsFRFlow.exists_bound (hκ : M.IsFRFlow (Icc 0 T) κ) :
+    ∃ L, ∀ t ∈ Icc 0 T, ∃ Z, κ t = M.policyB Z ∧ M.Normalised Z ∧ ‖Z‖ ≤ L
+\end{leancode}
+In other words, every solution $\pi\in C^1([0,T];\Pi_\mu)$ of \eqref{eq:FR_flow} satisfies \eqref{eq:lean_log_bound}. This statement is not in the paper either.
+
+The flow \eqref{eq:FR_flow} is the approximate flow \eqref{eq:FR_flow_approx} with $Q_t=Q^{\pi_t}_\tau$. It therefore suffices to show that $Q^{\pi_t}_\tau$, or equivalently $V^{\pi_t}_\tau$, is bounded uniformly in $t\in[0,T]$. The value functions are bounded from below by $-(1-\gamma)^{-1}\|c\|_{B_b(S\times A)}$. For the upper bound, let $C$ be an upper bound for $\|\partial_t\pi_t\|_{b\clM(A|S)}$ on $[0,T]$, which exists since $\partial_t\pi_t$ is continuous in $t$. By \eqref{eq:FR_flow}, $\int_A|\frac{\delta V^{\pi_t}_\tau}{\delta\pi}(s,a)|\pi_t(da|s)\le C$ for all $s\in S$. Fix $t_0\in[0,T]$, let $p_t=\frac{\mathrm d\pi_t}{\mathrm d\mu}$ and $L_0=\|\ln p_{t_0}\|_{B_b(S\times A)}$, and let $t\in[0,T]$ be such that $\|\pi_t-\pi_{t_0}\|_{b\clM(A|S)}\le\frac14$. We claim that
+\begin{equation}
+\label{eq:lean_V_bound}
+(1-\gamma)\sup_{s\in S}V^{\pi_t}_\tau(s)\le\|c\|_{B_b(S\times A)}+\tau(L_0+1)+2C\,.
+\end{equation}
+Let $m=\sup_{s\in S}V^{\pi_t}_\tau(s)$, fix $s\in S$ and let $K=V^{\pi_t}_\tau(s)-\|c\|_{B_b(S\times A)}-\gamma m-\tau(L_0+1)$. If $K>0$, then for all $a\in A$, omitting the state $s$,
 \begin{equation*}
-u'(t)\le\int_E(M_0-\tau\ln p_t(a|s))p_t(a|s)\mu(da)\le(M_0-\tau k)u(t)<0\,.
+Kp_t(a)\le\left|\frac{\delta V^{\pi_t}_\tau}{\delta\pi}(a)\right|p_t(a)+2K|p_t(a)-p_{t_0}(a)|\,.
 \end{equation*}
-Hence $u(t)\le e^k\mu(E)$ for all $t\in[0,T]$. Since $E$ is arbitrary, $\ln p_t(\cdot|s)\le k$ $\mu$-almost everywhere.
-\item \emph{Lower bound for $\ln p_t$.} Let $R=M_0+\tau k$. By the previous step, $-\frac{\delta V^{\pi_t}_\tau}{\delta\pi}(s,\cdot)\ge-R$ $\mu$-almost everywhere, so that $t\mapsto e^{Rt}\pi_t(E|s)$ is non-decreasing for all $E\in\clB(A)$. Therefore $\ln p_t(\cdot|s)\ge-RT-\|\ln p_0\|_{B_b(S\times A)}$ $\mu$-almost everywhere.
-\end{itemize}
+Indeed, if $\ln p_t(a)\le L_0+1$, then $\frac{\delta V^{\pi_t}_\tau}{\delta\pi}(a)\le-K$, and otherwise $p_t(a)\ge e\,p_{t_0}(a)\ge2p_{t_0}(a)$, so that $p_t(a)\le2(p_t(a)-p_{t_0}(a))$. Integration against $\mu$ gives $K\le C+\frac K2$, that is, $K\le2C$. Hence $V^{\pi_t}_\tau(s)\le\|c\|_{B_b(S\times A)}+\gamma m+\tau(L_0+1)+2C$ for all $s\in S$, and \eqref{eq:lean_V_bound} follows by taking the supremum over $s$. This bounds $V^{\pi_t}_\tau$ for all $t$ in a neighbourhood of $t_0$ in $[0,T]$. Since $[0,T]$ is compact, finitely many such neighbourhoods cover it.
 
 \subsubsection*{Theorem~\ref{thm:wp_MD}, second part} File: \leanfile{FisherRaoUniqueness}.
 \begin{leancode}
@@ -4680,6 +4793,266 @@ theorem linear_convergence_frFlow [MeasurableSpace.CountablyGenerated A]
         ≤ 2 * exp (-M.τ * t) * ∫ s, (klDiv (κs s) (κ 0 s)).toReal ∂M.occ κs ρ
 \end{leancode}
 As above, $\kappa$\texttt{s} is $\pi^*_\tau$. As in the paper, the theorem follows from the version for \eqref{eq:mirror_descent} and Lemma~\ref{lemma:dpi_t} Item~\ref{item:from_FR_to_MD}.
+
+\subsubsection*{Remark~\ref{rmk:convergence} (pointwise convergence)} The remark says that $V^{\pi_t}_\tau(s)\to V^*_\tau(s)$ as $t\to\infty$, for every $s\in S$. The following statement is for \eqref{eq:mirror_descent}. File: \leanfile{FlowConvergence}.
+\begin{leancode}
+theorem tendsto_V [MeasurableSpace.CountablyGenerated A] (hZ : M.IsMDFlow (Ici 0) Z) (s : S) :
+    Tendsto (fun t ↦ M.V (M.policyB (Z t)) s) atTop (𝓝 (M.optV s))
+\end{leancode}
+The statement for \eqref{eq:FR_flow} is similar. File: \leanfile{FisherRaoUniqueness}.
+\begin{leancode}
+theorem tendsto_V_frFlow [MeasurableSpace.CountablyGenerated A] (hκ : M.IsFRFlow (Ici 0) κ)
+    (s : S) : Filter.Tendsto (fun t ↦ M.V (κ t) s) Filter.atTop (𝓝 (M.optV s))
+\end{leancode}
+As in the paper, this is Theorem~\ref{thm:linear_convergence} with $\rho=\delta_s$, together with $V^*_\tau\le V^{\pi_t}_\tau$.
+
+\subsection{Stability of the Fisher--Rao flow}
+\label{sec:lean_stability}
+
+\subsubsection*{Theorem~\ref{thm:stability_mirror} (stability)} File: \leanfile{Stability}.
+\begin{leancode}
+theorem stability [MeasurableSpace.CountablyGenerated A] (hκ : M.IsApproxFRFlow (Ici 0) Q κ)
+    {t : ℝ} (ht : 0 < t) (hQ : ∀ r ∈ Icc 0 t, ‖Q r‖ ≤ B) {κs : Kernel S A} [IsMarkovKernel κs]
+    (hs : ∀ s, κs s = M.μ.withDensity fun a ↦
+      ENNReal.ofReal (exp (-(M.Q M.optV (s, a) - M.optV s) / M.τ)))
+    {ρ ρref : Measure S} [IsProbabilityMeasure ρ] [IsProbabilityMeasure ρref]
+    {πref : Kernel S A} [IsMarkovKernel πref] (hρ : M.occ κs ρ ≪ ρref) (hπ : ∀ s, M.μ ≪ πref s)
+    {C : ℝ} (hC : essSup ((M.occ κs ρ).rnDeriv ρref) ρref
+      + essSup ((M.occ κs ρ ⊗ₘ κs).rnDeriv (ρref ⊗ₘ πref)) (ρref ⊗ₘ πref) ≤ ENNReal.ofReal C)
+    (F : ℝ → Bb S) (hint : IntervalIntegrable (fun r ↦ exp (M.τ * r) * l1Err ρref (κ r) πref
+      fun x ↦ M.Q (M.V (κ r)) x - Q r x + F r x.1) volume 0 t) :
+    ∃ r ∈ Icc 0 t, (∀ r' ∈ Icc 0 t, ∫ s, M.V (κ r) s ∂ρ ≤ ∫ s, M.V (κ r') s ∂ρ) ∧
+      ∫ s, M.V (κ r) s ∂ρ - ∫ s, M.optV s ∂ρ ≤ M.τ / ((1 - M.γ) * (exp (M.τ * t) - 1))
+        * (∫ s, (klDiv (κs s) (κ 0 s)).toReal ∂M.occ κs ρ
+          + 2 * C * ∫ r in 0..t, exp (M.τ * r) * l1Err ρref (κ r) πref
+              fun x ↦ M.Q (M.V (κ r)) x - Q r x + F r x.1)
+\end{leancode}
+As above, the letter $\kappa$ denotes the function of time $t\mapsto\pi_t$, and not the concentrability coefficient \eqref{eq:concentration_coefficient}, which we write as $\kappa_{\mathrm c}$ in this section. The policy $\kappa$\texttt{s} is $\pi^*_\tau$, and \texttt{hC} says that $\kappa_{\mathrm c}\le C$. If $\kappa_{\mathrm c}<\infty$, one can take $C=\kappa_{\mathrm c}$. The conclusion says that $r\mapsto V^{\pi_r}_\tau(\rho)$ attains its minimum on $[0,t]$, and that the minimum satisfies \eqref{eq:stability_estimate_statement} with $Q^{\pi_r}_\tau-Q_r+F_r$ in place of $Q^{\pi_r}_\tau-Q_r$. The hypotheses differ from those of the published theorem in three points.
+\begin{itemize}
+\item The published theorem assumes that $\rho\ll\rho_{\rm ref}$. However, the densities in \eqref{eq:concentration_coefficient} require that $d^{\pi^*_\tau}_\rho\ll\rho_{\rm ref}$, which does not follow. For example, let $S=\{1,2\}$, $\rho=\rho_{\rm ref}=\delta_1$, $P(\cdot|s,a)=\delta_2$ for all $(s,a)$ and $\gamma>0$. Then $d^\pi_\rho=(1-\gamma)\delta_1+\gamma\delta_2$ for all $\pi\in\clP(A|S)$. In this example the $L^1$ norm in \eqref{eq:stability_estimate_statement} does not see errors of $Q_r$ in the state $2$, although these influence $V^{\pi_r}_\tau(\rho)$.
+\item The functions $Q_r$ are assumed to be bounded uniformly in $r\in[0,t]$. This is used to obtain \eqref{eq:lean_log_bound}. We do not know whether the theorem holds without this assumption.
+\item The integral of the error over $[0,t]$ is assumed to exist. If the integrand is measurable but not integrable, then the right-hand side of \eqref{eq:stability_estimate_statement} is infinite and there is nothing to prove.
+\end{itemize}
+Theorem~\ref{thm:stability_mirror} above has been corrected accordingly, with the measurability of the integrand in place of the last condition. The changes are marked in magenta.
+
+As in Section~\ref{sec:stability_FR}, the proof uses the function $y(r)=\int_S\operatorname{KL}(\pi^*_\tau(\cdot|s)|\pi_r(\cdot|s))\,d^{\pi^*_\tau}_\rho(ds)$. Fix $T>0$ and let $\varphi_r=Q^{\pi_r}_\tau-Q_r+F_r$. The following steps are different.
+\begin{itemize}
+\item The equation \eqref{eq:mirror_descent_inexact} for $\ln\frac{\mathrm d\pi_r}{\mathrm d\mu}$ is not used, and instead $y$ is differentiated directly. The first reason is that $r\mapsto\pi_r$ is differentiable only in the norm of $b\clM(A|S)$, which does not control log-densities, see the discussion of Lemma~\ref{lemma:dpi_t} Item~\ref{item:from_FR_to_MD} above. The second one is that $Q_r$ may be discontinuous in $r$. Let $p_r=\frac{\mathrm d\pi_r}{\mathrm d\mu}$ and let $-g_r\pi_r$ be the right-hand side of \eqref{eq:FR_flow_approx} at time $r$. By \eqref{eq:lean_log_bound} there is $L\ge0$ such that $|\ln p_r|\le L$ for all $r\in[0,T]$. For $x,x'\in[e^{-L},e^L]$ we have
+\begin{equation*}
+\left|\ln x'-\ln x-\frac{x'-x}{x}\right|\le e^{2L}(x'-x)^2\,.
+\end{equation*}
+Fix $r\in(0,T]$ and, for $h\neq0$ with $|h|\le1$ and $r+h\in[0,T]$, let $e_h=p_{r+h}-p_r+hg_rp_r$. The function $g_rp_r$ is bounded, and hence $e_h$ is bounded uniformly in $h$. It follows that $(p_{r+h}-p_r)^2\le K(h^2+|e_h|)$ with a constant $K$ that does not depend on $h$, $s$ and $a$. Since $\sup_{s\in S}\int_A|e_h(s,a)|\mu(da)=o(h)$, we get
+\begin{equation*}
+\sup_{s\in S}\int_A\left|\ln p_{r+h}-\ln p_r+hg_r\right|(s,a)\,\mu(da)=o(h)\,.
+\end{equation*}
+The density of $\pi^*_\tau$ is bounded and $\operatorname{KL}(\pi^*_\tau|\pi_r)(s)=\operatorname{KL}(\pi^*_\tau|\mu)(s)-\int_A\ln p_r(s,a)\pi^*_\tau(da|s)$. This shows that $y$ is differentiable on $(0,T]$ with $y'(r)=\int_S\int_Ag_r(s,a)\pi^*_\tau(da|s)d^{\pi^*_\tau}_\rho(ds)$. As in Section~\ref{sec:stability_FR}, Lemma~\ref{lem:performance_diff} now gives
+\begin{equation}
+\label{eq:lean_y_derivative_approx}
+y'(r)=-(1-\gamma)(V^{\pi_r}_\tau-V^*_\tau)(\rho)-\tau y(r)+\mathcal{E}_r\,,\qquad
+\mathcal{E}_r=\int_S\int_A\varphi_r(s,a)(\pi_r-\pi^*_\tau)(da|s)d^{\pi^*_\tau}_\rho(ds)\,.
+\end{equation}
+\item The function $r\mapsto V^{\pi_r}_\tau(\rho)$ is continuous on $[0,T]$, by \eqref{eq:lean_log_bound} and the second estimate in the proof of \eqref{eq:lean_FR_lipschitz}. Hence it attains its minimum. Let $\delta$ be the difference of this minimum and $V^*_\tau(\rho)$. Instead of Duhamel's principle, the formal proof integrates the inequality
+\begin{equation*}
+\frac{\mathrm d}{\mathrm dr}\left(e^{\tau r}y(r)+(1-\gamma)\delta\,\frac{e^{\tau r}-1}{\tau}\right)\le e^{\tau r}\mathcal{E}_r\le2Ce^{\tau r}\|\varphi_r\|_{L^1(S\times A,\rho_{\rm ref}\otimes\frac{\pi_r+\pi_{\rm ref}}2)}
+\end{equation*}
+over $[0,T]$. This requires that the function on the right-hand side is integrable, but not that $r\mapsto\mathcal{E}_r$ is measurable. Since $y(T)\ge0$, the theorem follows.
+\item The bound on $\mathcal{E}_r$ does not use Lemmas~\ref{lemma:averaged_measure} and~\ref{lemma:absolute_continuity_kernel}. The condition \texttt{hC} implies that $d^{\pi^*_\tau}_\rho\le C\rho_{\rm ref}$ and $d^{\pi^*_\tau}_\rho\otimes\pi^*_\tau\le C\rho_{\rm ref}\otimes\pi_{\rm ref}$. Therefore,
+\begin{equation*}
+|\mathcal{E}_r|\le C\int_S\int_A|\varphi_r(s,a)|\pi_r(da|s)\rho_{\rm ref}(ds)+C\int_{S\times A}|\varphi_r|\,d(\rho_{\rm ref}\otimes\pi_{\rm ref})\,.
+\end{equation*}
+\end{itemize}
+The last argument shows that the sum in \eqref{eq:concentration_coefficient} can be replaced by the maximum of the two norms. In this form, and with an arbitrary policy in $\Pi_\mu$ in place of $\pi^*_\tau$, the theorem is \leanname{IsApproxFRFlow.min_V_sub_le} in the same file.
+
+\subsection{Natural policy gradients for log-linear policies}
+\label{sec:lean_npg}
+
+Let $\bbH$ be a real Hilbert space, denoted by \texttt{H} in Lean. In the Lean statements, the inner product of $\bbH$ has the index $\bbR$ instead of $\bbH$. The definitions are in \leanfileshort{NaturalGradient}.
+\begin{itemize}
+\item \texttt{Feature (S $\times$ A) H} is the set of bounded, strongly measurable functions $g:S\times A\to\bbH$. If $\bbH$ is separable, this is $B_b(S\times A;\bbH)$. In general, strong measurability is needed for the integral in the definition \eqref{eq:linear_policy} of $g_\pi$.
+\item \texttt{M.logLinear g} $\theta$ is $\pi_\theta=\boldsymbol\pi(\langle\theta,g(\cdot)\rangle_\bbH)$, \texttt{g.centred} $\kappa$ is $g_\kappa$, see \eqref{eq:linear_policy}, and \texttt{M.adv} $\kappa$ is $A^\kappa_\tau$, see \eqref{eq:loss_Q}.
+\item \texttt{M.IsNPGFlow} $\rho$ \texttt{g R lam} $\theta$ \texttt{w}, for functions $\theta,w$ from $\bbR$ to $\bbH$, says the following for all $t\ge0$: $\|w_t\|_\bbH\le R_t$; the function minimised in \eqref{eq:regularised_loss} is at most as large at $w_t$ as at any $v\in\bbH$ with $\|v\|_\bbH\le R_t$; and $\theta$ is differentiable at $t$, relative to $[0,\infty)$, with derivative $-(w_t+\tau\theta_t)$. At $t=0$ this is no additional requirement: if $\theta\in C^1(\bbR_+;\bbH)$ satisfies \eqref{eq:npg_clipping} for all $t>0$ and $R$ and $\lambda$ are continuous, then $w$ is continuous by the lemma below, and \eqref{eq:npg_clipping} holds at $t=0$ as well.
+\end{itemize}
+
+\subsubsection*{The regularised quadratic problem} File: \leanfile{QuadraticMin}.
+\begin{leancode}
+theorem mul_norm_sub_le_of_isMinOn (hb : IsPosSemidefForm b) (hb' : IsPosSemidefForm b')
+    (hlam : 0 < lam) (hlam' : 0 < lam') (hR : 0 < R) (hR' : 0 < R') (hw : w ∈ closedBall 0 R)
+    (hmin : IsMinOn (quadLoss b Φ q lam) (closedBall 0 R) w) (hw' : w' ∈ closedBall 0 R')
+    (hmin' : IsMinOn (quadLoss b' Φ q' lam') (closedBall 0 R') w') :
+    lam * R * ‖R⁻¹ • w - R'⁻¹ • w'‖
+      ≤ ‖R • b - R' • b'‖ * ‖Φ‖ ^ 2 + |lam * R - lam' * R'| + ‖b' q' - b q‖ * ‖Φ‖
+\end{leancode}
+This estimate replaces Lemmas~\ref{lemma:project_continuity} and~\ref{lemma:stability_quadratic}. In the usual notation it reads as follows. The Lean condition \texttt{IsPosSemidefForm b} says that $b$ is symmetric and that $b(u,u)\ge0$ for all $u$.
+
+\begin{lemma}
+\label{lem:lean_quadratic}
+Let $F$ be a real normed space, $\Phi:\bbH\to F$ a bounded linear map, $b,b':F\times F\to\bbR$ bounded, symmetric and positive semidefinite bilinear forms, $q,q'\in F$ and $\lambda,\lambda',R,R'>0$. Let $w$ be a minimiser of $v\mapsto b(q-\Phi v,q-\Phi v)+\lambda\|v\|_\bbH^2$ over $\{v\in\bbH\mid\|v\|_\bbH\le R\}$, and let $w'$ be a minimiser of the corresponding function for $b',q',\lambda'$ over $\{v\in\bbH\mid\|v\|_\bbH\le R'\}$. Then
+\begin{equation*}
+\lambda R\left\|\frac{w}{R}-\frac{w'}{R'}\right\|_\bbH\le\|Rb-R'b'\|\|\Phi\|^2+|\lambda R-\lambda'R'|+\|b'(q',\cdot)-b(q,\cdot)\|\|\Phi\|\,,
+\end{equation*}
+where $\|\cdot\|$ on the right-hand side denotes the norms of bounded bilinear forms on $F$, bounded linear maps from $\bbH$ to $F$, and bounded linear functionals on $F$, respectively.
+\end{lemma}
+\begin{proof}
+The first order condition for $w$ is $-b(q-\Phi w,\Phi(v-w))+\lambda\langle w,v-w\rangle_\bbH\ge0$ for all $v\in\bbH$ with $\|v\|_\bbH\le R$. Let $u=w/R$, $u'=w'/R'$ and $e=u'-u$. We choose $v=Ru'$ in the condition for $w$ and $v=R'u$ in the one for $w'$, and divide by $R$ and $R'$, respectively. This gives
+\begin{align*}
+0&\le Rb(\Phi u,\Phi e)-b(q,\Phi e)+\lambda R\langle u,e\rangle_\bbH\,,\\
+0&\le -R'b'(\Phi u',\Phi e)+b'(q',\Phi e)-\lambda'R'\langle u',e\rangle_\bbH\,.
+\end{align*}
+Adding the two inequalities and inserting $u=u'-e$ in the first one, we get
+\begin{equation*}
+Rb(\Phi e,\Phi e)+\lambda R\|e\|^2_\bbH\le(Rb-R'b')(\Phi u',\Phi e)+(\lambda R-\lambda'R')\langle u',e\rangle_\bbH+b'(q',\Phi e)-b(q,\Phi e)\,.
+\end{equation*}
+Since $b(\Phi e,\Phi e)\ge0$ and $\|u'\|_\bbH\le1$, the claim follows after division by $\|e\|_\bbH$.
+\end{proof}
+The first consequence is that the minimiser is unique. Its existence, which holds if $\bbH$ is complete, is \leanname{exists_isMinOn_quadLoss} in the same file. There, a minimising sequence is shown to be a Cauchy sequence by the parallelogram law. For $R=R'$ and $\lambda=\lambda'$ the lemma gives the Lipschitz continuity of the minimiser in $b$ and $b(q,\cdot)$. If all data depend continuously on $t$, then $w/R$, and therefore $w$, is continuous in $t$. In contrast to Section~\ref{sec:NPG_proof}, the case of varying radii needs no Hausdorff distance and no square roots of operators.
+
+\subsubsection*{Theorem~\ref{thm:NPG_stability}, first part (well-posedness)} File: \leanfile{NaturalGradient}.
+\begin{leancode}
+theorem exists_unique_npgFlow (ρ : Measure S) [IsProbabilityMeasure ρ] (g : Feature (S × A) H)
+    (hRc : ContinuousOn R (Ici 0)) (hlc : ContinuousOn lam (Ici 0)) (hR : ∀ t ∈ Ici 0, 0 < R t)
+    (hlam : ∀ t ∈ Ici 0, 0 < lam t) (θ₀ : H) :
+    ∃ θ w, (θ 0 = θ₀ ∧ M.IsNPGFlow ρ g R lam θ w ∧ ContDiffOn ℝ 1 θ (Ici 0)) ∧
+      ∀ θ' w', θ' 0 = θ₀ → M.IsNPGFlow ρ g R lam θ' w' →
+        EqOn θ' θ (Ici 0) ∧ EqOn w' w (Ici 0)
+\end{leancode}
+Here \texttt{ContDiffOn} $\bbR$ \texttt{1} $\theta$ \texttt{(Ici 0)} says that $\theta\in C^1(\bbR_+;\bbH)$. Existence and uniqueness are stated for the pair $(\theta,w)$. The space \texttt{H} is assumed to be complete, which is declared before the statement.
+
+The proof has the same structure as that in Section~\ref{sec:NPG_proof}: the minimiser in \eqref{eq:regularised_loss} is locally Lipschitz continuous in $\theta$ and continuous in $t$, and it is bounded by $R_t$. The following steps are different.
+\begin{itemize}
+\item The operators $G_\theta$ and $h_\theta$ on $\bbH$ are not used. For $\pi\in\Pi_\mu$ and $u,v\in B_b(S\times A)$ let
+\begin{equation*}
+b_\pi(u,v)=\int_S\left(\int_Au(s,a)v(s,a)\pi(da|s)-\int_Au(s,a)\pi(da|s)\int_Av(s,a)\pi(da|s)\right)d^\pi_\rho(ds)\,.
+\end{equation*}
+This is a symmetric and positive semidefinite bilinear form on $F=B_b(S\times A)$ of norm at most $2$. Let $\Phi w=\langle w,g(\cdot)\rangle_\bbH$. Since $A^{\pi_\theta}_\tau-\langle w,g_{\pi_\theta}\rangle_\bbH$ is $Q^{\pi_\theta}_\tau-\Phi w$ minus its average with respect to $\pi_\theta$, the function minimised in \eqref{eq:regularised_loss} is $w\mapsto b_{\pi_\theta}(Q^{\pi_\theta}_\tau-\Phi w,Q^{\pi_\theta}_\tau-\Phi w)+\lambda_t\|w\|^2_\bbH$. Therefore, Lemma~\ref{lem:lean_quadratic} applies, and it only remains to estimate $b_\pi$ and $Q^{\pi_\theta}_\tau$. The latter is done with Lemma~\ref{lemma:Q_local_lipschitz}. For the former, the formal proof gives
+\begin{equation*}
+\|b_\pi-b_{\pi'}\|\le\frac{3}{1-\gamma}\|\pi-\pi'\|_{b\clM(A|S)}\,,\quad\forall\pi,\pi'\in\Pi_\mu\,.
+\end{equation*}
+\item The estimate \cite[Lemma~5]{leahy2022convergence} for the occupancy measures is proved instead of cited. In \leanfileshort{OccupancyLipschitz} it is stated in the form
+\begin{equation}
+\label{eq:lean_occ_lipschitz}
+\left|\int_SW\,dd^{\pi}_\rho-\int_SW\,dd^{\pi'}_\rho\right|\le\frac{\gamma}{1-\gamma}\|W\|_{B_b(S)}\|\pi-\pi'\|_{b\clM(A|S)}\,,\quad\forall\pi,\pi'\in\Pi_\mu\,,\ W\in B_b(S)\,.
+\end{equation}
+For the proof, let $U(s)=(1-\gamma)^{-1}\int_SW(s')d^{\pi'}(ds'|s)$. By Lemma~\ref{lem:inverse_1-gammaP}, $U=W+\gamma P_{\pi'}U$, that is, $U=W+\gamma(P_{\pi'}-P_\pi)U+\gamma P_\pi U$. Applying Lemma~\ref{lem:inverse_1-gammaP} to $\pi'$ and to $\pi$, we get
+\begin{equation*}
+\int_SW\,dd^{\pi'}_\rho=(1-\gamma)\int_SU\,d\rho=\int_S\big(W+\gamma(P_{\pi'}-P_\pi)U\big)dd^\pi_\rho\,.
+\end{equation*}
+Since $\|U\|_{B_b(S)}\le(1-\gamma)^{-1}\|W\|_{B_b(S)}$, this implies \eqref{eq:lean_occ_lipschitz}.
+\item The vector field is not truncated. If $\theta$ solves \eqref{eq:npg_clipping}, then $u_t=e^{\tau t}\theta_t$ solves
+\begin{equation*}
+\partial_tu_t=-e^{\tau t}\,\mathfrak f(e^{-\tau t}u_t,\lambda_t,R_t)\,,
+\end{equation*}
+with $\mathfrak f$ defined in \eqref{eq:constrained_loss}. The norm of the right-hand side is at most $B=\sup_{t\in[0,T]}e^{\tau t}R_t$ on $[0,T]$, so that a solution on $[0,T]$ remains in the ball with centre $u_0$ and radius $BT$, where the field is Lipschitz continuous. Thus, one application of the Picard--Lindel\"of theorem gives a solution on $[0,T]$. This is \leanname{exists_solution_damped} in \leanfileshort{GlobalODE}.
+\end{itemize}
+
+\subsubsection*{Theorem~\ref{thm:NPG_stability}, second part (performance)} File: \leanfile{NaturalGradient}.
+\begin{leancode}
+theorem npg_stability [CompleteSpace H] [IsProbabilityMeasure ρ]
+    [MeasurableSpace.CountablyGenerated A] (h : M.IsNPGFlow ρ g R lam θ w)
+    (hRc : ContinuousOn R (Ici 0)) (hlc : ContinuousOn lam (Ici 0)) (hR : ∀ t ∈ Ici 0, 0 < R t)
+    (hlam : ∀ t ∈ Ici 0, 0 < lam t) {t : ℝ} (ht : 0 < t) {κs : Kernel S A} [IsMarkovKernel κs]
+    (hs : ∀ s, κs s = M.μ.withDensity fun a ↦
+      ENNReal.ofReal (exp (-(M.Q M.optV (s, a) - M.optV s) / M.τ)))
+    {πref : Kernel S A} [IsMarkovKernel πref] (hρ : M.occ κs ρ ≪ ρ) (hπ : ∀ s, M.μ ≪ πref s)
+    {C : ℝ} (hC : essSup ((M.occ κs ρ).rnDeriv ρ) ρ
+      + essSup ((M.occ κs ρ ⊗ₘ κs).rnDeriv (ρ ⊗ₘ πref)) (ρ ⊗ₘ πref) ≤ ENNReal.ofReal C) :
+    ∃ r ∈ Icc 0 t, (∀ r' ∈ Icc 0 t,
+        ∫ s, M.V (M.logLinear g (θ r)) s ∂ρ ≤ ∫ s, M.V (M.logLinear g (θ r')) s ∂ρ) ∧
+      ∫ s, M.V (M.logLinear g (θ r)) s ∂ρ - ∫ s, M.optV s ∂ρ
+        ≤ M.τ / ((1 - M.γ) * (exp (M.τ * t) - 1))
+          * (∫ s, (klDiv (κs s) (M.logLinear g (θ 0) s)).toReal ∂M.occ κs ρ
+            + 2 * C * ∫ r in 0..t, exp (M.τ * r) * l1Err ρ (M.logLinear g (θ r)) πref
+                fun x ↦ M.adv (M.logLinear g (θ r)) x
+                  - ⟪w r, g.centred (M.logLinear g (θ r)) x⟫_ℝ)
+\end{leancode}
+As in Theorem~\ref{thm:stability_mirror}, $\kappa$\texttt{s} is $\pi^*_\tau$, and \texttt{hC} says that the concentrability coefficient of the theorem is at most \texttt{C}. By the first part, the hypothesis \texttt{h} holds for the unique solution with $\theta_0=\bar\theta$.
+
+The published theorem does not mention the condition $d^{\pi^*_\tau}_\rho\ll\rho$, which is \texttt{h}$\rho$ here. It is needed for the densities in the concentrability coefficient to exist, and it does not hold in general, see the example in Section~\ref{sec:lean_stability}. Since $(1-\gamma)\rho\le d^{\pi^*_\tau}_\rho$, it says that $d^{\pi^*_\tau}_\rho$ and $\rho$ have the same null sets. The same condition is used in Theorem~\ref{thm:convergence_mirror_steps}. It has been added to Theorem~\ref{thm:NPG_stability} above and is marked in magenta. The other two conditions that were added to Theorem~\ref{thm:stability_mirror} are satisfied automatically: $Q_r=\langle w_r,g(\cdot)\rangle_\bbH$ is bounded uniformly in $r\in[0,t]$, since $\|w_r\|_\bbH\le R_r$, and the integrand in \eqref{eq:stability_estimate_NPG} is continuous in $r$, since $w$ is continuous.
+
+The proof is that of Section~\ref{sec:NPG_proof}. By \leanname{IsNPGFlow.isApproxFRFlow} in the same file, $(\pi_{\theta_t})_{t\ge0}$ solves \eqref{eq:FR_flow_approx} with $Q_t=\langle w_t,g(\cdot)\rangle_\bbH$. The bound then follows from Theorem~\ref{thm:stability_mirror} with $\rho_{\rm ref}=\rho$ and $F_r(s)=-\int_A(Q^{\pi_{\theta_r}}_\tau-Q_r)(s,a)\pi_{\theta_r}(da|s)$.
+
+
+\subsection{Regularity of the value function and of the log-density}
+\label{sec:lean_regularity}
+
+This section contains further auxiliary results of the paper. The formal proofs of the main results do not use them in this form.
+
+\subsubsection*{Proposition~\ref{prop:boundedness_Q} (bounds)} File: \leanfile{Regularity}.
+\begin{leancode}
+theorem log_density_V_Q_bounds (f : Bb (S × A)) :
+    (∀ s, ∀ᵐ a ∂M.μ, |llr (M.policyB f s) M.μ a| ≤ 2 * ‖f‖) ∧
+      (∀ s, |M.V (M.policyB f) s| ≤ 1 / (1 - M.γ) * (‖M.cB‖ + 2 * M.τ * ‖f‖)) ∧
+      ∀ x, |M.Q (M.V (M.policyB f)) x| ≤ 1 / (1 - M.γ) * (‖M.cB‖ + 2 * M.τ * M.γ * ‖f‖)
+\end{leancode}
+The policy is $\pi=\boldsymbol\pi(f)$. Since $\frac{\mathrm d\pi}{\mathrm d\mu}(\cdot|s)$ is determined only up to $\mu$-null sets, the first bound is stated for $\mu$-almost all $a\in A$. The bound for $V^\pi_\tau$ is not derived from the series \eqref{eq:V_pi_tau} but from Lemma~\ref{lem:on_policy}, which gives $\|V^\pi_\tau\|_{B_b(S)}\le\|c\|_{B_b(S\times A)}+\gamma\|V^\pi_\tau\|_{B_b(S)}+2\tau\|f\|_{B_b(S\times A)}$.
+
+\subsubsection*{Proposition~\ref{prop:Q_continuity} (continuity of $\pi\mapsto Q^\pi_\tau$)} File: \leanfile{Regularity}.
+\begin{leancode}
+theorem abs_Q_sub_le_of_policy (f : Bb (S × A)) {κ' : Kernel S A} [IsMarkovKernel κ']
+    (hκ' : M.MemPiMu κ') {C : ℝ} (hC : ∀ s, ∀ᵐ a ∂M.μ, |llr (κ' s) (M.policyB f s) a| ≤ C)
+    (x : S × A) :
+    |M.Q (M.V κ') x - M.Q (M.V (M.policyB f)) x|
+      ≤ M.γ / (1 - M.γ) ^ 2 * (‖M.cB‖ + 2 * M.τ * ‖f‖)
+          * ‖M.kerDens (M.policyB f) - M.kerDens κ'‖ + M.τ * M.γ / (1 - M.γ) * C
+\end{leancode}
+Here $\kappa'$ is $\pi'$, and \texttt{hC} says that $\left|\ln\frac{\mathrm d\pi'}{\mathrm d\pi}(\cdot|s)\right|\le C$ holds $\mu$-almost everywhere for all $s\in S$. The formal proof is that of the paper as corrected above. In the published proof, $\pi$ and $\pi'$ are interchanged where Lemma~\ref{lem:performance_diff} is applied. The integrand is then $Q^{\pi'}_\tau+\tau\ln\frac{\mathrm d\pi'}{\mathrm d\mu}$, which Proposition~\ref{prop:boundedness_Q} does not bound in terms of $f$, since $f$ is the function that defines $\pi$. The proposition itself is not affected. The changes are marked in magenta.
+
+\subsubsection*{Proposition~\ref{prop:differentiablity_log_density} (derivative of the log-density)} File: \leanfile{Regularity}.
+\begin{leancode}
+theorem hasFDerivAt_normalise (f : Bb (S × A)) :
+    HasFDerivAt M.normalise (M.dnormalise f) f ∧ ‖M.dnormalise f‖ ≤ 2
+\end{leancode}
+The derivative \texttt{M.dnormalise f} is the operator in \eqref{eq:d_ln_dpi_dmu}. As for Proposition~\ref{prop:differentiability_dV_df}, the formal statement is about the Fr\'echet derivative. By \eqref{eq:lean_tilted} and Jensen's inequality, for all $f,h\in B_b(S\times A)$ with $\|h\|_{B_b(S\times A)}\le1$ and all $s\in S$,
+\begin{equation}
+\label{eq:lean_log_partition}
+\left|\ln\int_Ae^{(f+h)(s,a)}\mu(da)-\ln\int_Ae^{f(s,a)}\mu(da)-\int_Ah(s,a)\boldsymbol\pi(f)(da|s)\right|\le20\,\|h\|_{B_b(S\times A)}^2\,.
+\end{equation}
+This is \leanname{abs_log_integral_exp_add_sub_le} in \leanfileshort{FisherRaoUniqueness}. Since $\ln\frac{\mathrm d\boldsymbol\pi(f)}{\mathrm d\mu}(a|s)=f(s,a)-\ln\int_Ae^{f(s,a')}\mu(da')$, it gives the proposition.
+
+\subsubsection*{Proposition~\ref{prop:derivative_integral_logexp} (log-partition function)} File: \leanfile{Regularity}.
+\begin{leancode}
+theorem hasFDerivAt_integral_logPartition (ν : Measure S) [IsProbabilityMeasure ν]
+    (f : Bb (S × A)) :
+    HasFDerivAt (fun f : Bb (S × A) ↦ ∫ s, log (∫ a, exp (f (s, a)) ∂M.μ) ∂ν)
+      (M.dlogPartition ν f) f ∧ ‖M.dlogPartition ν f‖ ≤ 1
+\end{leancode}
+The derivative \texttt{M.dlogPartition} $\nu$ \texttt{f} is the functional $g\mapsto\int_S\int_Ag(s,a)\boldsymbol\pi(f)(da|s)\nu(ds)$. The proposition follows by integrating \eqref{eq:lean_log_partition} against $\nu$.
+
+\subsubsection*{Lemma~\ref{lemma:D_KL} (Bregman divergence)} File: \leanfile{Regularity}.
+\begin{leancode}
+theorem bregman_eq_integral_klDiv (ν : Measure S) (f g : Bb (S × A)) :
+    M.bregman ν f g = ∫ s, (klDiv (M.policyB g s) (M.policyB f s)).toReal ∂ν
+\end{leancode}
+The identity holds for any measure $\nu$ on $S$ instead of $d^{\boldsymbol\pi(g)}_\rho$, since the integrands on the two sides agree for every $s\in S$. As in the paper, this follows by inserting the log-densities into the definition of the KL divergence.
+
+\subsection{The policy gradient formula}
+\label{sec:lean_policy_gradient}
+
+\subsubsection*{Proposition~\ref{prop:pg}, first part} File: \leanfile{PolicyGradient}.
+\begin{leancode}
+theorem policy_gradient (hκ : M.MemPiMu κ) (hκ' : M.MemPiMu κ') (ρ : Measure S)
+    [IsProbabilityMeasure ρ] :
+    Tendsto (fun ε : I ↦ (∫ s, M.V (mixKernel ε κ κ') s ∂ρ - ∫ s, M.V κ s ∂ρ) / ε) (𝓝[>] 0)
+      (𝓝 (1 / (1 - M.γ) * ∫ s, (∫ a, M.flatDeriv κ (s, a) ∂κ' s
+        - ∫ a, M.flatDeriv κ (s, a) ∂κ s) ∂M.occ κ ρ))
+\end{leancode}
+Here $\kappa$ and $\kappa'$ are $\pi$ and $\pi'$, and \texttt{I} is the interval $[0,1]$. The symbol $\mathcal N$\texttt{[>] 0} stands for the limit $\varepsilon\searrow0$, and $\mathcal N$ followed by the expression in brackets for convergence to that value, which is the right-hand side of \eqref{eq:pg_normalized}. That $(1-\varepsilon)\pi+\varepsilon\pi'\in\Pi_\mu$ is \leanname{memPiMu_mixKernel} in the same file. The formal model assumes $\tau>0$, so the case $\tau=0$ of the proposition is not covered.
+
+Let $\pi^\varepsilon=(1-\varepsilon)\pi+\varepsilon\pi'$. The paper applies Lemma~\ref{lem:performance_diff} with the occupancy measure of $\pi$ and with $Q^{\pi^\varepsilon}_\tau$. It then needs the continuity of $\pi\mapsto Q^\pi_\tau$ from Proposition~\ref{prop:Q_continuity}, the derivative of the KL divergence and dominated convergence. The formal proof applies the lemma with the two policies interchanged. Let $h(s)=\int_A\frac{\delta V^\pi_\tau}{\delta\pi}(s,a)\pi'(da|s)$. Since $\int_A\frac{\delta V^\pi_\tau}{\delta\pi}(s,a)\pi(da|s)=0$, this gives
+\begin{equation*}
+(1-\gamma)\left(V^{\pi^\varepsilon}_\tau-V^\pi_\tau\right)(\rho)=\int_S\left(\varepsilon h(s)+\tau\operatorname{KL}(\pi^\varepsilon(\cdot|s)|\pi(\cdot|s))\right)d^{\pi^\varepsilon}_\rho(ds)\,.
+\end{equation*}
+By \eqref{eq:lean_mixture}, applied for each $s\in S$, the KL divergence is $O(\varepsilon^2)$ uniformly in $s$, and $\|\ln\frac{\mathrm d\pi^\varepsilon}{\mathrm d\pi}\|_{B_b(S\times A)}=O(\varepsilon)$. The latter implies $\|\pi^\varepsilon-\pi\|_{b\clM(A|S)}=O(\varepsilon)$, and hence $\int_Sh\,dd^{\pi^\varepsilon}_\rho=\int_Sh\,dd^\pi_\rho+O(\varepsilon)$ by \eqref{eq:lean_occ_lipschitz}. Dividing by $\varepsilon$ gives \eqref{eq:pg_normalized}. The proof also shows that the error is $O(\varepsilon)$ (\leanname{exists_policy_gradient_bound} in the same file).
+
+\subsubsection*{Proposition~\ref{prop:pg}, second part} File: \leanfile{PolicyGradient}.
+\begin{leancode}
+theorem policy_gradient_density (hκ : M.MemPiMu κ) (hκ' : M.MemPiMu κ') (ρ ν : Measure S)
+    [IsProbabilityMeasure ρ] [IsProbabilityMeasure ν] (hν : M.occ κ ρ ≪ ν) :
+    Tendsto (fun ε : I ↦ (∫ s, M.V (mixKernel ε κ κ') s ∂ρ - ∫ s, M.V κ s ∂ρ) / ε) (𝓝[>] 0)
+      (𝓝 (1 / (1 - M.γ) * ∫ s,
+        (∫ a, M.flatDeriv κ (s, a) * ((M.occ κ ρ).rnDeriv ν s).toReal ∂κ' s
+          - ∫ a, M.flatDeriv κ (s, a) * ((M.occ κ ρ).rnDeriv ν s).toReal ∂κ s) ∂ν))
+\end{leancode}
+The limit is $\big\langle\frac{\delta V^\pi_\tau(\rho)}{\delta\pi}\big|_\nu,\pi'-\pi\big\rangle_\nu$, written out according to \eqref{eq:dual_pair} and \eqref{eq:delta_V_delta_pi-intro}. As in the paper, this follows from the first part by the definition of the density. The published proposition says that $\frac{\delta V^\pi_\tau(\rho)}{\delta\pi}\big|_\nu\in B_b(S\times A)$. This holds if $\frac{\mathrm dd^\pi_\rho}{\mathrm d\nu}$ has a bounded version, for example if $\nu=d^\pi_\rho$, but not for general $\nu$ with $d^\pi_\rho\ll\nu$. Proposition~\ref{prop:pg} above has been corrected accordingly, and the change is marked in magenta. The formula is not affected: the integrals exist, because $\frac{\delta V^\pi_\tau}{\delta\pi}$ has a bounded version and $\frac{\mathrm dd^\pi_\rho}{\mathrm d\nu}$ is $\nu$-integrable.
 
 
 \bibliographystyle{siam}

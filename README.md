@@ -29,13 +29,18 @@ The numbers are those of the version of the paper in this repository. There, (2.
 | Theorem 2.7, global existence and uniqueness, for (2.9) | `exists_unique_frFlow` | [FisherRaoUniqueness](lean-fisher-rao-grad-flow-for-MDPs/FisherRaoMDP/FisherRaoUniqueness.lean) |
 | Theorem 2.8, exponential convergence, for (2.10) | `linear_convergence` | [FlowConvergence](lean-fisher-rao-grad-flow-for-MDPs/FisherRaoMDP/FlowConvergence.lean) |
 | Theorem 2.8, exponential convergence, for (2.9) | `linear_convergence_frFlow` | [FisherRaoUniqueness](lean-fisher-rao-grad-flow-for-MDPs/FisherRaoMDP/FisherRaoUniqueness.lean) |
+| Remark 2.9, pointwise convergence of the value function, for (2.10) and (2.9) | `tendsto_V`, <br>`tendsto_V_frFlow` | [FlowConvergence](lean-fisher-rao-grad-flow-for-MDPs/FisherRaoMDP/FlowConvergence.lean), <br>[FisherRaoUniqueness](lean-fisher-rao-grad-flow-for-MDPs/FisherRaoMDP/FisherRaoUniqueness.lean) |
+| Theorem 2.10, stability under approximate Q-functions | `stability` | [Stability](lean-fisher-rao-grad-flow-for-MDPs/FisherRaoMDP/Stability.lean) |
+| Theorem 2.12, natural policy gradient flow for log-linear policies | `exists_unique_npgFlow`, <br>`npg_stability` | [NaturalGradient](lean-fisher-rao-grad-flow-for-MDPs/FisherRaoMDP/NaturalGradient.lean) |
 | Theorem 2.14, convergence of policy mirror descent | `convergence_mirror_descent` | [Convergence](lean-fisher-rao-grad-flow-for-MDPs/FisherRaoMDP/Convergence.lean) |
+| Lemma 4.9, three point lemma | `three_point` | [ThreePoint](lean-fisher-rao-grad-flow-for-MDPs/FisherRaoMDP/ThreePoint.lean) |
+| Proposition A.1, policy gradient formula | `policy_gradient`, <br>`policy_gradient_density` | [PolicyGradient](lean-fisher-rao-grad-flow-for-MDPs/FisherRaoMDP/PolicyGradient.lean) |
 | Theorem B.1, dynamic programming principle | `dpp` | [Main](lean-fisher-rao-grad-flow-for-MDPs/FisherRaoMDP/Main.lean) |
 | Lemma B.2, on-policy Bellman equation | `on_policy` | [Main](lean-fisher-rao-grad-flow-for-MDPs/FisherRaoMDP/Main.lean) |
 
-All names are in the namespace `FisherRaoMDP.RegMDP`, and the basic definitions are in [Defs](lean-fisher-rao-grad-flow-for-MDPs/FisherRaoMDP/Defs.lean). Table 1 in Appendix E is the complete list, including the auxiliary results.
+All names are in the namespace `FisherRaoMDP.RegMDP`, except for `three_point`, which is in `FisherRaoMDP`, and the basic definitions are in [Defs](lean-fisher-rao-grad-flow-for-MDPs/FisherRaoMDP/Defs.lean). Table 1 in Appendix E is the complete list, including the auxiliary results.
 
-The stability results (Theorems 2.10 and 2.12) have not been formalised. The three point lemma (Lemma 4.9) has been formalised only for the linear functionals needed in the proof of Theorem 2.14.
+Theorems 2.10 and 2.12 are formalised with corrected assumptions, which are marked in magenta in the paper. The table covers all theorems of the paper. The formal model assumes τ > 0, so the case τ = 0 of Proposition A.1 has not been formalised, and a few auxiliary results that the formal proofs do not need have been left out. They are listed at the beginning of Appendix E.
 
 ## Checking the proofs
 
@@ -64,6 +69,8 @@ Lean cannot check that the definitions and statements say the same as the paper.
 cd article-fisher-rao-grad-flow-for-MDPs
 latexmk -pdf main.tex
 ```
+
+The file names in Appendix E are links to the Lean files in this repository on GitHub. To link to the local copy instead, change `\leanonlinetrue` to `\leanonlinefalse` at the top of `main.tex`.
 
 Compiled PDFs are not tracked by git, except for the copy listed above. To update it, run
 

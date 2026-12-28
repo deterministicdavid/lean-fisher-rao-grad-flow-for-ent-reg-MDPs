@@ -1,6 +1,6 @@
 module
 
-public import FisherRaoMDP.FisherRaoFlow
+public import FisherRaoMDP.LogDensityBound
 
 /-!
 # The Fisher–Rao flow: uniqueness and convergence
@@ -11,13 +11,14 @@ public import FisherRaoMDP.FisherRaoFlow
   given by a solution `Z` of the mirror descent flow, and `Z_t = ln (dπ_t/dμ)` almost everywhere.
 * `RegMDP.exists_unique_frFlow`: the second part of Theorem 2.7 of the paper.
 * `RegMDP.linear_convergence_frFlow`: Theorem 2.8 of the paper for the Fisher–Rao flow.
+* `RegMDP.tendsto_V_frFlow`: Remark 2.9 of the paper (pointwise convergence) for the same flow.
 
 Since a solution `t ↦ π_t` is only assumed to be `C¹` in the norm `sup_s ‖·‖`, neither
-`V^{π_t}_τ` nor `ln (dπ_t/dμ)` is known in advance to be locally bounded in `t`. The bounds are
-obtained in three steps: `V^{π_t}_τ` is locally bounded, because a large value of `V^{π_t}_τ` and a
-bounded velocity force `π_t` to concentrate on a set of small `μ`-measure (`V_le_of_close`); then
-`ln (dπ_t/dμ)` is bounded from above; and then from below. On policies with bounded log-densities
-the field is Lipschitz, and uniqueness follows from Grönwall's inequality.
+`V^{π_t}_τ` nor `ln (dπ_t/dμ)` is known in advance to be locally bounded in `t`. First,
+`V^{π_t}_τ` is locally bounded, because a large value of `V^{π_t}_τ` would force a large velocity
+(`V_le_of_close`). The flow is then an approximate flow with the bounded functions
+`Q_t = Q^{π_t}_τ`, so `ln (dπ_t/dμ)` is bounded by `IsApproxFRFlow.exists_bound`. On policies with
+bounded log-densities the field is Lipschitz, and uniqueness follows from Grönwall's inequality.
 -/
 
 @[expose] public section
@@ -32,106 +33,91 @@ namespace FisherRaoMDP
 
 variable {S A : Type*} [MeasurableSpace S] [MeasurableSpace A]
 
-lemma hasDerivWithinAt_Ici_of_Icc {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {f : ℝ → E}
-    {f' : E} {a b t : ℝ} (h : HasDerivWithinAt f f' (Icc a b) t) (ht : t ∈ Ico a b) :
-    HasDerivWithinAt f f' (Ici t) t :=
-  h.mono_of_mem_nhdsWithin (Filter.mem_of_superset (Icc_mem_nhdsGE ht.2) (Icc_subset_Icc_left ht.1))
-
 namespace RegMDP
 
 variable {M : RegMDP S A}
 
-lemma MemPiMu.exists_normalised {κ : Kernel S A} (h : M.MemPiMu κ) :
-    ∃ Z, κ = M.policyB Z ∧ M.Normalised Z := by
-  obtain ⟨Z, rfl⟩ := M.memPiMu_iff_exists_policyB.1 h
-  exact ⟨M.normalise Z, (policyB_normalise Z).symm, normalised_normalise Z⟩
-
 /-! ### Boundedness of the value function -/
+
+lemma V_eq_integral {Z : Bb (S × A)} (hZ : M.Normalised Z) (s : S) : M.valueB Z s
+    = ∫ a, (M.QB (M.valueB Z) (s, a) + M.τ * Z (s, a)) ∂M.policyB Z s := by
+  have h := M.integral_gradB_self Z s
+  simp only [hZ.gradB_eq] at h
+  have i1 : Integrable (fun a ↦ M.Q (M.valueB Z) (s, a) + M.τ * Z (s, a)) (M.policyB Z s) :=
+    (((M.QB (M.valueB Z)).isBdd.section_right s).add
+      ((Z.isBdd.section_right s).const_mul _)).integrable _
+  rw [integral_sub i1 (integrable_const _), integral_const, probReal_univ, one_smul] at h
+  exact (sub_eq_zero.1 h).symm
+
+lemma centred_QB {Z : Bb (S × A)} (hZ : M.Normalised Z) (x : S × A) :
+    M.centred (M.QB (M.valueB Z)) Z x = M.gradB Z x := by
+  rw [centred, ← V_eq_integral hZ, hZ.gradB_eq]; rfl
 
 /-- If `𝛑(Z)` is close to `𝛑(Z₀)` and the Fisher–Rao field at `𝛑(Z)` has norm at most `C`, then
 `V^{𝛑(Z)}_τ` is bounded from above in terms of `C` and `‖Z₀‖`. -/
 lemma V_le_of_close {Z Z₀ : Bb (S × A)} (hZ : M.Normalised Z) (hZ₀ : M.Normalised Z₀) {C L₀ : ℝ}
     (hC : ‖M.frField (M.policyB Z)‖ ≤ C) (hL₀ : ‖Z₀‖ ≤ L₀)
     (hd : ‖M.kerDens (M.policyB Z) - M.kerDens (M.policyB Z₀)‖ ≤ 1 / 4) (s : S) :
-    M.V (M.policyB Z) s
-      ≤ 1 / (1 - M.γ) * (‖M.cB‖ + 1 + 8 * C + 2 * M.τ * (L₀ + 2)) := by
-  by_contra! hs
+    M.V (M.policyB Z) s ≤ 1 / (1 - M.γ) * (‖M.cB‖ + M.τ * (L₀ + 1) + 2 * C) := by
   have hτ := M.τ_pos
   have hγ := M.one_sub_γ_pos
   have hC0 : 0 ≤ C := (norm_nonneg _).trans hC
-  have hL0 : 0 ≤ L₀ := (norm_nonneg _).trans hL₀
   have : Nonempty S := ⟨s⟩
   set v := M.valueB Z with hv
-  have hbdd : BddAbove (range fun s ↦ v s) :=
-    ⟨‖v‖, by rintro _ ⟨s, rfl⟩; exact le_of_abs_le (v.abs_apply_le s)⟩
   set m := ⨆ s, v s
-  have hm : ∀ s, v s ≤ m := le_ciSup hbdd
-  obtain ⟨s₁, hs₁⟩ : ∃ s₁, m - 1 < v s₁ := exists_lt_of_lt_ciSup (sub_one_lt m)
-  set K := (1 - M.γ) * m - ‖M.cB‖ - 1 with hKdef
-  have hK : 8 * C + 2 * M.τ * (L₀ + 2) < K := by
-    rw [one_div, ← div_eq_inv_mul, div_lt_iff₀ hγ] at hs
-    have := mul_le_mul_of_nonneg_left (hm s) hγ.le
-    simp only [hv, valueB_apply] at this
+  have hm : ∀ s, v s ≤ m := le_ciSup
+    ⟨‖v‖, by rintro _ ⟨s, rfl⟩; exact le_of_abs_le (v.abs_apply_le s)⟩
+  have key : ∀ s, v s ≤ ‖M.cB‖ + M.γ * m + M.τ * (L₀ + 1) + 2 * C := fun s ↦ by
+    by_contra! hs
+    set K := v s - ‖M.cB‖ - M.γ * m - M.τ * (L₀ + 1) with hK
+    have hK0 : 2 * C < K := by linarith
+    -- where `Z ≤ L₀ + 1`, the field is at least `K`; elsewhere the density has at least doubled
+    have h1 : ∀ a, K * M.dens Z (s, a) ≤ |-M.gradB Z (s, a) * M.dens Z (s, a)|
+        + 2 * K * |M.dens Z (s, a) - M.dens Z₀ (s, a)| := fun a ↦ by
+      have hp := dens_pos (M := M) Z (s, a)
+      rcases le_or_gt (Z (s, a)) (L₀ + 1) with h | h
+      · have h2 : ∫ s', v s' ∂M.P (s, a) ≤ m := by
+          simpa using integral_mono (v.isBdd.integrable (M.P (s, a))) (integrable_const m) hm
+        have h3 : K ≤ -M.gradB Z (s, a) := by
+          have h4 : M.Q v (s, a) = M.cB (s, a) + M.γ * ∫ s', v s' ∂M.P (s, a) := rfl
+          rw [hZ.gradB_eq, ← hv, h4]
+          linarith [mul_le_mul_of_nonneg_left h2 M.γ_nonneg, mul_le_mul_of_nonneg_left h hτ.le,
+            le_of_abs_le (M.cB.abs_apply_le (s, a))]
+        have h4 := (mul_le_mul_of_nonneg_right h3 hp.le).trans (le_abs_self _)
+        have : 0 ≤ 2 * K * |M.dens Z (s, a) - M.dens Z₀ (s, a)| := by
+          have : 0 ≤ K := by linarith
+          positivity
+        linarith
+      · have h2 : 2 * M.dens Z₀ (s, a) ≤ M.dens Z (s, a) := by
+          rw [hZ₀.dens_eq, hZ.dens_eq]
+          calc 2 * exp (Z₀ (s, a)) ≤ exp 1 * exp L₀ := by
+                gcongr
+                · linarith [Real.add_one_le_exp 1]
+                · exact (le_of_abs_le (Z₀.abs_apply_le _)).trans hL₀
+            _ ≤ _ := by rw [← Real.exp_add]; exact Real.exp_le_exp.2 (by linarith)
+        have h3 : M.dens Z (s, a) ≤ 2 * |M.dens Z (s, a) - M.dens Z₀ (s, a)| := by
+          linarith [le_abs_self (M.dens Z (s, a) - M.dens Z₀ (s, a))]
+        have h4 := mul_le_mul_of_nonneg_left h3 (by linarith : 0 ≤ K)
+        linarith [abs_nonneg (-M.gradB Z (s, a) * M.dens Z (s, a))]
+    have i1 := ((isBdd_dens (M := M) Z).section_right s).integrable M.μ
+    have i0 := ((isBdd_dens (M := M) Z₀).section_right s).integrable M.μ
+    have i2 : Integrable (fun a ↦ |-M.gradB Z (s, a) * M.dens Z (s, a)|) M.μ :=
+      ((isL1_gradB (M := M) Z).1 s).abs
+    have i3 : Integrable (fun a ↦ 2 * K * |M.dens Z (s, a) - M.dens Z₀ (s, a)|) M.μ :=
+      (i1.sub i0).abs.const_mul _
+    have h2 := integral_mono (i1.const_mul K) (i2.add i3) h1
+    simp only [Pi.add_apply] at h2
+    rw [integral_const_mul, integral_dens, integral_add i2 i3, integral_const_mul] at h2
+    have h3 : ∫ a, |-M.gradB Z (s, a) * M.dens Z (s, a)| ∂M.μ ≤ C := by
+      rw [frField_policyB] at hC
+      exact (integral_abs_le_norm (isL1_gradB Z) s).trans hC
+    have h4 := mul_le_mul_of_nonneg_left ((integral_abs_dens_sub_le Z Z₀ s).trans hd)
+      (by linarith : 0 ≤ 2 * K)
     linarith
-  have hτL : 0 < 2 * M.τ * (L₀ + 2) := by positivity
-  have hK0 : 0 < K := by linarith
-  -- at the state `s₁`, the flat derivative is at most `τ Z - K`
-  have hg : ∀ a, M.gradB Z (s₁, a) ≤ M.τ * Z (s₁, a) - K := fun a ↦ by
-    have h1 : ∫ s', v s' ∂M.P (s₁, a) ≤ m := by
-      simpa using integral_mono (v.isBdd.integrable (M.P (s₁, a))) (integrable_const m) hm
-    have h2 := mul_le_mul_of_nonneg_left h1 M.γ_nonneg
-    have h3 := le_of_abs_le (M.cB.abs_apply_le (s₁, a))
-    have h4 : M.Q v (s₁, a) = M.cB (s₁, a) + M.γ * ∫ s', v s' ∂M.P (s₁, a) := rfl
-    rw [hZ.gradB_eq, ← hv, h4]
-    linarith
-  set E := exp (L₀ - K / (2 * M.τ)) with hE
-  have hE0 : 0 < E := Real.exp_pos _
-  have key : ∀ a, M.dens Z (s₁, a) - 2 / K * |-M.gradB Z (s₁, a) * M.dens Z (s₁, a)|
-      - E * M.dens Z (s₁, a) ≤ |M.dens Z (s₁, a) - M.dens Z₀ (s₁, a)| := fun a ↦ by
-    have hp := dens_pos (M := M) Z (s₁, a)
-    rcases le_or_gt (K / (2 * M.τ)) (Z (s₁, a)) with h | h
-    · have h1 : M.dens Z₀ (s₁, a) ≤ E * M.dens Z (s₁, a) := by
-        rw [hZ₀.dens_eq, hZ.dens_eq, hE, ← Real.exp_add]
-        exact Real.exp_le_exp.2 (by linarith [(le_of_abs_le (Z₀.abs_apply_le (s₁, a))).trans hL₀])
-      have h2 : 0 ≤ 2 / K * |-M.gradB Z (s₁, a) * M.dens Z (s₁, a)| := by positivity
-      linarith [le_abs_self (M.dens Z (s₁, a) - M.dens Z₀ (s₁, a))]
-    · have h1 : M.τ * Z (s₁, a) < K / 2 := by
-        rw [lt_div_iff₀ (by positivity)] at h; linarith
-      have h2 : K / 2 ≤ -M.gradB Z (s₁, a) := by linarith [hg a]
-      have h3 : M.dens Z (s₁, a) ≤ 2 / K * |-M.gradB Z (s₁, a) * M.dens Z (s₁, a)| := by
-        rw [abs_mul, abs_of_pos hp, abs_of_nonneg ((by positivity : 0 ≤ K / 2).trans h2)]
-        calc M.dens Z (s₁, a) = 2 / K * (K / 2 * M.dens Z (s₁, a)) := by field_simp
-          _ ≤ _ := by gcongr
-      linarith [abs_nonneg (M.dens Z (s₁, a) - M.dens Z₀ (s₁, a)), mul_pos hE0 hp]
-  have i1 := ((isBdd_dens (M := M) Z).section_right s₁).integrable M.μ
-  have i0 := ((isBdd_dens (M := M) Z₀).section_right s₁).integrable M.μ
-  have i2 := ((isL1_gradB (M := M) Z).1 s₁).abs
-  have h1 := integral_mono ((i1.sub (i2.const_mul (2 / K))).sub (i1.const_mul E))
-    (i1.sub i0).abs key
-  simp only [Pi.sub_apply] at h1
-  have e1 : ∫ a, (M.dens Z (s₁, a) - 2 / K * |-M.gradB Z (s₁, a) * M.dens Z (s₁, a)|
-      - E * M.dens Z (s₁, a)) ∂M.μ
-      = 1 - 2 / K * ∫ a, |-M.gradB Z (s₁, a) * M.dens Z (s₁, a)| ∂M.μ - E := by
-    have i3 : Integrable (fun a ↦ M.dens Z (s₁, a)
-        - 2 / K * |-M.gradB Z (s₁, a) * M.dens Z (s₁, a)|) M.μ := i1.sub (i2.const_mul (2 / K))
-    rw [integral_sub i3 (i1.const_mul E), integral_sub i1 (i2.const_mul (2 / K)),
-      integral_const_mul, integral_const_mul, integral_dens, mul_one]
-  rw [e1] at h1
-  have h2 := (h1.trans (integral_abs_dens_sub_le Z Z₀ s₁)).trans hd
-  have h3 : ∫ a, |-M.gradB Z (s₁, a) * M.dens Z (s₁, a)| ∂M.μ ≤ C := by
-    rw [frField_policyB] at hC
-    exact (integral_abs_le_norm (isL1_gradB Z) s₁).trans hC
-  have h4 : 2 / K * ∫ a, |-M.gradB Z (s₁, a) * M.dens Z (s₁, a)| ∂M.μ ≤ 1 / 4 := by
-    refine (mul_le_mul_of_nonneg_left h3 (by positivity)).trans ?_
-    rw [div_mul_eq_mul_div, div_le_iff₀ hK0]; linarith
-  have h5 : E ≤ 1 / 4 := by
-    have h6 : L₀ + 2 ≤ K / (2 * M.τ) := by rw [le_div_iff₀ (by positivity)]; linarith
-    have h7 : (4 : ℝ) ≤ exp 2 := by
-      have := Real.add_one_le_exp 1
-      rw [show (2 : ℝ) = 1 + 1 by norm_num, Real.exp_add]
-      nlinarith
-    calc E ≤ exp (-2) := Real.exp_le_exp.2 (by linarith)
-      _ ≤ 1 / 4 := by rw [Real.exp_neg, one_div]; exact inv_anti₀ (by norm_num) h7
+  have h1 : m ≤ ‖M.cB‖ + M.γ * m + M.τ * (L₀ + 1) + 2 * C := ciSup_le key
+  rw [one_div, ← div_eq_inv_mul, le_div_iff₀ hγ]
+  have h2 := mul_le_mul_of_nonneg_right (hm s) hγ.le
+  rw [hv, valueB_apply] at h2
   linarith
 
 section Flow
@@ -162,7 +148,7 @@ lemma IsFRFlow.exists_V_le (hκ : M.IsFRFlow (Icc 0 T) κ) :
       have hc := tendsto_iff_norm_sub_tendsto_zero.1
         (hκ.hasDerivWithinAt t₀ ht₀).continuousWithinAt
       refine ⟨_, hc.eventually (ge_mem_nhds (by norm_num : (0 : ℝ) < 1 / 4)),
-        1 / (1 - M.γ) * (‖M.cB‖ + 1 + 8 * C + 2 * M.τ * (‖Z₀‖ + 2)), fun t ht htT s ↦ ?_⟩
+        1 / (1 - M.γ) * (‖M.cB‖ + M.τ * (‖Z₀‖ + 1) + 2 * C), fun t ht htT s ↦ ?_⟩
       obtain ⟨Z, hZ, hN⟩ := (hκ.memPiMu t htT).exists_normalised
       have h1 := hC t htT
       have h2 : ‖M.kerDens (κ t) - M.kerDens (κ t₀)‖ ≤ 1 / 4 := ht
@@ -175,154 +161,36 @@ lemma IsFRFlow.exists_V_le (hκ : M.IsFRFlow (Icc 0 T) κ) :
 /-! ### Boundedness of the log-densities -/
 
 omit [∀ t, IsMarkovKernel (κ' t)] in
-/-- The derivative of `t ↦ π_t(E | s)`. -/
-lemma IsFRFlow.hasDerivWithinAt_setIntegral (hκ : M.IsFRFlow (Icc 0 T) κ) {ζ : ℝ → Bb (S × A)}
-    (hζ : ∀ t ∈ Icc 0 T, κ t = M.policyB (ζ t)) (hN : ∀ t ∈ Icc 0 T, M.Normalised (ζ t)) (s : S)
-    (E : Set A) {t : ℝ} (ht : t ∈ Icc 0 T) :
-    HasDerivWithinAt (fun t ↦ ∫ a in E, exp (ζ t (s, a)) ∂M.μ)
-      (∫ a in E, -M.gradB (ζ t) (s, a) * exp (ζ t (s, a)) ∂M.μ) (Icc 0 T) t := by
-  have h1 : ∀ r ∈ Icc 0 T, ∫ a in E, exp (ζ r (s, a)) ∂M.μ
-      = setIntegralCLM M.μ s E (M.kerDens (κ r)) := fun r hr ↦ by
-    rw [hζ r hr, kerDens_policyB, setIntegralCLM_toKerL1 (isBdd_dens _).isL1]
-    simp_rw [(hN r hr).dens_eq]
-  have h2 : setIntegralCLM M.μ s E (M.frField (κ t))
-      = ∫ a in E, -M.gradB (ζ t) (s, a) * exp (ζ t (s, a)) ∂M.μ := by
-    rw [frField_congr (hζ t ht), frField_policyB, setIntegralCLM_toKerL1 (isL1_gradB _)]
-    simp_rw [(hN t ht).dens_eq]
-  rw [← h2]
-  exact ((setIntegralCLM M.μ s E).hasFDerivAt.comp_hasDerivWithinAt t
-    (hκ.hasDerivWithinAt t ht)).congr h1 (h1 t ht)
+/-- A solution of the Fisher–Rao flow (2.9) solves the approximate flow (2.11) with
+`Q_t = Q^{π_t}_τ`. -/
+lemma IsFRFlow.isApproxFRFlow {I : Set ℝ} (hκ : M.IsFRFlow I κ) {Q : ℝ → Bb (S × A)}
+    (hQ : ∀ t ∈ I, ∀ x, Q t x = M.Q (M.V (κ t)) x) : M.IsApproxFRFlow I Q κ := by
+  refine ⟨hκ.memPiMu, fun t ht ↦ (hκ.hasDerivWithinAt t ht).continuousWithinAt, fun t ht _ ↦
+    (hκ.hasDerivWithinAt t ht).congr_deriv ?_⟩
+  obtain ⟨Z, hZ, hN⟩ := (hκ.memPiMu t ht).exists_normalised
+  have h1 : Q t = M.QB (M.valueB Z) := Bb.ext fun x ↦ by rw [hQ t ht, V_congr hZ]; rfl
+  rw [frField_congr hZ, frField_policyB, hZ, approxField_policyB hN, h1]
+  simp_rw [centred_QB hN]
 
 omit [∀ t, IsMarkovKernel (κ' t)] in
-/-- Along a solution of the Fisher–Rao flow on `[0, T]`, the log-densities `ln (dπ_t/dμ)` are bounded
-uniformly in `t`. -/
-theorem IsFRFlow.exists_bound (hT : 0 ≤ T) (hκ : M.IsFRFlow (Icc 0 T) κ) :
+/-- Along a solution of the Fisher–Rao flow on `[0, T]`, the log-densities `ln (dπ_t/dμ)` are
+bounded uniformly in `t`. -/
+theorem IsFRFlow.exists_bound (hκ : M.IsFRFlow (Icc 0 T) κ) :
     ∃ L, ∀ t ∈ Icc 0 T, ∃ Z, κ t = M.policyB Z ∧ M.Normalised Z ∧ ‖Z‖ ≤ L := by
-  have hτ := M.τ_pos
   have hγ := M.γ_nonneg
   obtain ⟨B, hB⟩ := hκ.exists_V_le
   choose! ζ hζ hN using fun t ht ↦ (hκ.memPiMu t ht).exists_normalised
-  have h0 : (0 : ℝ) ∈ Icc 0 T := left_mem_Icc.2 hT
-  -- a bound for `Q - V`
-  set R₀ := max |B| (1 / (1 - M.γ) * ‖M.cB‖)
-  have hR0 : 0 ≤ R₀ := (abs_nonneg B).trans (le_max_left _ _)
-  have hV : ∀ t ∈ Icc 0 T, ‖M.valueB (ζ t)‖ ≤ R₀ := fun t ht ↦
-    Bb.norm_le hR0 fun s ↦ abs_le.2 ⟨(neg_le_neg (le_max_right _ _)).trans (le_V _ s), by
+  set R := max |B| (1 / (1 - M.γ) * ‖M.cB‖)
+  have hR : 0 ≤ R := (abs_nonneg B).trans (le_max_left _ _)
+  have hV : ∀ t ∈ Icc 0 T, ‖M.valueB (ζ t)‖ ≤ R := fun t ht ↦
+    Bb.norm_le hR fun s ↦ abs_le.2 ⟨(neg_le_neg (le_max_right _ _)).trans (le_V _ s), by
       have := hB t ht s
       rw [V_congr (hζ t ht)] at this
       exact this.trans ((le_abs_self B).trans (le_max_left _ _))⟩
-  set M₀ := ‖M.cB‖ + M.γ * R₀ + R₀ with hM₀
-  have hM0 : 0 ≤ M₀ := by positivity
-  have hg : ∀ t ∈ Icc 0 T, ∀ x, |M.gradB (ζ t) x - M.τ * ζ t x| ≤ M₀ := fun t ht x ↦ by
-    have h1 := abs_Q_le (M := M) (M.valueB (ζ t)) x
-    have h2 := ((M.valueB (ζ t)).abs_apply_le x.1).trans (hV t ht)
-    have h3 := mul_le_mul_of_nonneg_left (hV t ht) hγ
-    have e : M.gradB (ζ t) x - M.τ * ζ t x = M.Q (M.valueB (ζ t)) x - M.valueB (ζ t) x.1 := by
-      rw [(hN t ht).gradB_eq]; ring
-    rw [e]
-    exact (abs_sub _ _).trans (by linarith)
-  have ie : ∀ (t : ℝ) (s : S), Integrable (fun a ↦ exp (ζ t (s, a))) M.μ := fun t s ↦
-    integrable_exp_of_bdd ((ζ t).isBdd.section_right s).1 fun a ↦ (ζ t).abs_apply_le _
-  have ig : ∀ t ∈ Icc 0 T, ∀ s : S,
-      Integrable (fun a ↦ -M.gradB (ζ t) (s, a) * exp (ζ t (s, a))) M.μ := fun t ht s ↦ by
-    simpa only [(hN t ht).dens_eq] using (isL1_gradB (M := M) (ζ t)).1 s
-  -- upper bound for the densities
-  set k := max ‖ζ 0‖ (M₀ / M.τ + 1)
-  have hk0 : 0 ≤ k := (norm_nonneg _).trans (le_max_left _ _)
-  have hk : M₀ - M.τ * k ≤ -M.τ := by
-    have h1 : M₀ / M.τ + 1 ≤ k := le_max_right _ _
-    have h2 := mul_le_mul_of_nonneg_left h1 hτ.le
-    rw [mul_add, mul_div_cancel₀ _ hτ.ne'] at h2
-    linarith
-  have hup : ∀ t ∈ Icc 0 T, ∀ s, ∀ᵐ a ∂M.μ, ζ t (s, a) ≤ k := fun t ht s ↦ by
-    have h1 : (fun a ↦ exp (ζ t (s, a))) ≤ᵐ[M.μ] fun _ ↦ exp k := by
-      refine ae_le_of_forall_setIntegral_le (ie t s) (integrable_const _) fun E hE _ ↦ ?_
-      rw [setIntegral_const, smul_eq_mul]
-      rcases (measureReal_nonneg (μ := M.μ) (s := E)).eq_or_lt with hE0 | hE0
-      · rw [← hE0, zero_mul, setIntegral_measure_zero _ ((measureReal_eq_zero_iff).1 hE0.symm)]
-      have hd := fun r (hr : r ∈ Icc 0 T) ↦ hκ.hasDerivWithinAt_setIntegral hζ hN s E hr
-      refine image_le_of_deriv_right_lt_deriv_boundary' (B := fun _ ↦ M.μ.real E * exp k)
-        (B' := fun _ ↦ 0) (fun r hr ↦ (hd r hr).continuousWithinAt)
-        (fun r hr ↦ hasDerivWithinAt_Ici_of_Icc (hd r (Ico_subset_Icc_self hr)) hr) ?_
-        continuousOn_const (fun _ _ ↦ hasDerivWithinAt_const _ _ _) (fun r hr hrE ↦ ?_) ht
-      · rw [← smul_eq_mul, ← setIntegral_const]
-        exact setIntegral_mono (ie 0 s).integrableOn (integrable_const _).integrableOn fun a ↦
-          Real.exp_le_exp.2 ((le_of_abs_le ((ζ 0).abs_apply_le _)).trans (le_max_left _ _))
-      · have hr' := Ico_subset_Icc_self hr
-        have h2 : ∀ a, -M.gradB (ζ r) (s, a) * exp (ζ r (s, a))
-            ≤ (M₀ - M.τ * k - M.τ) * exp (ζ r (s, a)) + M.τ * exp k := fun a ↦ by
-          have h3 := (abs_le.1 (hg r hr' (s, a))).1
-          have h4 : (k - ζ r (s, a) + 1) * exp (ζ r (s, a)) ≤ exp k := by
-            have := mul_le_mul_of_nonneg_right (Real.add_one_le_exp (k - ζ r (s, a)))
-              (Real.exp_pos (ζ r (s, a))).le
-            rwa [← Real.exp_add, sub_add_cancel] at this
-          have h5 := mul_le_mul_of_nonneg_right (by linarith :
-            -M.gradB (ζ r) (s, a) ≤ M₀ - M.τ * ζ r (s, a)) (Real.exp_pos (ζ r (s, a))).le
-          have h6 := mul_le_mul_of_nonneg_left h4 hτ.le
-          linarith
-        have h3 := setIntegral_mono (s := E) (ig r hr' s).integrableOn
-          (((ie r s).const_mul _).add (integrable_const _)).integrableOn h2
-        simp only [Pi.add_apply] at h3
-        rw [integral_add ((ie r s).const_mul _).integrableOn (integrable_const _).integrableOn,
-          integral_const_mul, setIntegral_const, smul_eq_mul, hrE] at h3
-        have h4 : 0 < M.μ.real E * exp k := by positivity
-        have h5 := mul_le_mul_of_nonneg_right hk h4.le
-        have h6 := mul_pos hτ h4
-        linarith
-    filter_upwards [h1] with a ha using Real.exp_le_exp.1 ha
-  -- lower bound for the densities
-  set R := M₀ + M.τ * k with hR
-  have hR0' : 0 ≤ R := by positivity
-  have hlow : ∀ t ∈ Icc 0 T, ∀ s, ∀ᵐ a ∂M.μ, -(R * T + ‖ζ 0‖) ≤ ζ t (s, a) := fun t ht s ↦ by
-    have h1 : (fun _ ↦ exp (-(R * T + ‖ζ 0‖))) ≤ᵐ[M.μ] fun a ↦ exp (ζ t (s, a)) := by
-      refine ae_le_of_forall_setIntegral_le (integrable_const _) (ie t s) fun E hE _ ↦ ?_
-      have he : ∀ r, HasDerivAt (fun r ↦ exp (R * r)) (exp (R * r) * R) r := fun r ↦ by
-        simpa using ((hasDerivAt_id r).const_mul R).exp
-      have hd := fun r (hr : r ∈ Icc 0 T) ↦ (he r).hasDerivWithinAt.mul
-        (hκ.hasDerivWithinAt_setIntegral hζ hN s E hr)
-      have hmono := monotoneOn_of_hasDerivWithinAt_nonneg (convex_Icc 0 T)
-        (fun r hr ↦ (hd r hr).continuousWithinAt)
-        (fun r hr ↦ (hd r (interior_subset hr)).mono interior_subset) fun r hr ↦ by
-          have hr := interior_subset hr
-          rw [mul_assoc, ← mul_add]
-          refine mul_nonneg (Real.exp_pos _).le ?_
-          rw [← integral_const_mul, ← integral_add ((ie r s).const_mul _).integrableOn
-            (ig r hr s).integrableOn]
-          refine integral_nonneg_of_ae (ae_restrict_of_ae ?_)
-          filter_upwards [hup r hr s] with a ha
-          have h3 := (abs_le.1 (hg r hr (s, a))).2
-          have h4 := mul_le_mul_of_nonneg_left ha hτ.le
-          rw [Pi.zero_apply, ← add_mul]
-          exact mul_nonneg (by linarith) (Real.exp_pos _).le
-      have h2 := hmono h0 ht ht.1
-      simp only [Pi.mul_apply, mul_zero, Real.exp_zero, one_mul] at h2
-      have h3 : M.μ.real E * exp (-‖ζ 0‖) ≤ ∫ a in E, exp (ζ 0 (s, a)) ∂M.μ := by
-        rw [← smul_eq_mul, ← setIntegral_const]
-        exact setIntegral_mono (integrable_const _).integrableOn (ie 0 s).integrableOn fun a ↦
-          Real.exp_le_exp.2 (neg_le_of_abs_le ((ζ 0).abs_apply_le _))
-      have h4 : exp (R * t) ≤ exp (R * T) :=
-        Real.exp_le_exp.2 (mul_le_mul_of_nonneg_left ht.2 hR0')
-      have h5 : 0 ≤ ∫ a in E, exp (ζ t (s, a)) ∂M.μ := integral_nonneg fun _ ↦ (Real.exp_pos _).le
-      rw [setIntegral_const, smul_eq_mul, neg_add, Real.exp_add, Real.exp_neg (R * T),
-        mul_left_comm, ← div_eq_inv_mul, div_le_iff₀ (Real.exp_pos _)]
-      linarith [mul_le_mul_of_nonneg_right h4 h5]
-    filter_upwards [h1] with a ha using Real.exp_le_exp.1 ha
-  -- choose a bounded version of the log-density
-  refine ⟨max k (R * T + ‖ζ 0‖), fun t ht ↦ ?_⟩
-  set L := max k (R * T + ‖ζ 0‖)
-  have hc : ∀ s, (fun a ↦ (ζ t).clamp L (s, a)) =ᵐ[M.μ] fun a ↦ ζ t (s, a) := fun s ↦ by
-    filter_upwards [hup t ht s, hlow t ht s] with a h1 h2
-    rw [Bb.clamp_apply, min_eq_left (h1.trans (le_max_left _ _)),
-      max_eq_right ((neg_le_neg (le_max_right _ _)).trans h2)]
-  have hcN : M.Normalised ((ζ t).clamp L) := fun s ↦ by
-    rw [← hN t ht s]
-    refine integral_congr_ae ?_
-    filter_upwards [hc s] with a ha
-    rw [ha]
-  refine ⟨_, (hζ t ht).trans (policyB_eq_of_ae fun s ↦ ?_), hcN,
-    Bb.norm_clamp_le (hk0.trans (le_max_left _ _)) _⟩
-  filter_upwards [hc s] with a ha
-  rw [(hN t ht).dens_eq, hcN.dens_eq, ha]
+  refine (hκ.isApproxFRFlow (Q := fun t ↦ M.QB (M.valueB (ζ t))) fun t ht x ↦ by
+    rw [V_congr (hζ t ht)]; rfl).exists_bound (B := ‖M.cB‖ + M.γ * R) fun t ht ↦ ?_
+  exact Bb.norm_le (by positivity) fun x ↦ (abs_Q_le (M := M) (M.valueB (ζ t)) x).trans
+    (by gcongr; exact hV t ht)
 
 /-! ### Uniqueness -/
 
@@ -330,9 +198,8 @@ theorem IsFRFlow.exists_bound (hT : 0 ≤ T) (hκ : M.IsFRFlow (Icc 0 T) κ) :
 theorem IsFRFlow.eqOn_Icc (hκ : M.IsFRFlow (Icc 0 T) κ) (hκ' : M.IsFRFlow (Icc 0 T) κ')
     (h0 : κ 0 = κ' 0) : EqOn κ κ' (Icc 0 T) := by
   intro t ht
-  have hT : 0 ≤ T := ht.1.trans ht.2
-  obtain ⟨L, hL⟩ := hκ.exists_bound hT
-  obtain ⟨L', hL'⟩ := hκ'.exists_bound hT
+  obtain ⟨L, hL⟩ := hκ.exists_bound
+  obtain ⟨L', hL'⟩ := hκ'.exists_bound
   obtain ⟨K, -, hK⟩ := exists_lipschitz_frField M (max L L')
   have hd := fun r (hr : r ∈ Icc 0 T) ↦
     (hκ.hasDerivWithinAt r hr).sub (hκ'.hasDerivWithinAt r hr)
@@ -375,20 +242,24 @@ def meanCLM (m : Measure A) [IsProbabilityMeasure m] (s : S) : Bb (S × A) →L[
       map_smul' r h := integral_const_mul r _ }
     1 fun h ↦ by rw [one_mul]; exact abs_integral_le_of_bdd fun a ↦ h.abs_apply_le _
 
-/-- `Z ↦ ln ∫ exp (Z(s, a)) μ(da)` has the derivative `h ↦ ∫ h(s, a) 𝛑(Z)(da | s)`. -/
-lemma hasFDerivAt_log_integral_exp (Z : Bb (S × A)) (s : S) :
-    HasFDerivAt (fun Z : Bb (S × A) ↦ log (∫ a, exp (Z (s, a)) ∂M.μ))
-      (meanCLM (M.policyB Z s) s) Z := by
-  refine hasFDerivAt_of_sq (C := 20) fun h hh ↦ ?_
+/-- First order expansion of `Z ↦ ln ∫ exp (Z(s, a)) μ(da)`, uniform in `s`. -/
+lemma abs_log_integral_exp_add_sub_le (Z h : Bb (S × A)) (hh : ‖h‖ ≤ 1) (s : S) :
+    |log (∫ a, exp ((Z + h) (s, a)) ∂M.μ) - log (∫ a, exp (Z (s, a)) ∂M.μ)
+      - ∫ a, h (s, a) ∂M.policyB Z s| ≤ 20 * ‖h‖ ^ 2 := by
   have hm := (h.isBdd.section_right s).1
   have hδ : ∀ a, |h (s, a)| ≤ ‖h‖ := fun a ↦ h.abs_apply_le _
   have h1 := integral_le_log_integral_exp (ν := M.policyB Z s) hm hδ
   have h2 := log_integral_exp_sub_le_sq (ν := M.policyB Z s) hm hδ hh
-  have h3 : meanCLM (M.policyB Z s) s h = ∫ a, h (s, a) ∂M.policyB Z s := rfl
   rw [integral_exp_policyB, Real.log_div (integral_exp_pos' _ s).ne' (integral_exp_pos' _ s).ne']
     at h1 h2
-  rw [h3, Real.norm_eq_abs, abs_le]
+  rw [abs_le]
   constructor <;> linarith [mul_nonneg (by norm_num : (0 : ℝ) ≤ 20) (sq_nonneg ‖h‖)]
+
+/-- `Z ↦ ln ∫ exp (Z(s, a)) μ(da)` has the derivative `h ↦ ∫ h(s, a) 𝛑(Z)(da | s)`. -/
+lemma hasFDerivAt_log_integral_exp (Z : Bb (S × A)) (s : S) :
+    HasFDerivAt (fun Z : Bb (S × A) ↦ log (∫ a, exp (Z (s, a)) ∂M.μ))
+      (meanCLM (M.policyB Z s) s) Z :=
+  hasFDerivAt_of_sq fun h hh ↦ abs_log_integral_exp_add_sub_le Z h hh s
 
 /-- The normalisation `∫ exp Z_t dμ = 1` is preserved by the mirror descent flow. -/
 lemma IsMDFlow.normalised {Z : ℝ → Bb (S × A)} (hZ : M.IsMDFlow (Ici 0) Z)
@@ -430,12 +301,8 @@ theorem IsFRFlow.exists_mdFlow (hT : 0 < T) (hκ : M.IsFRFlow (Ico 0 T) κ) :
     (hκ.mono (Icc_subset_Ico_right ht.2)).eqOn_Icc (hZ.isFRFlow.mono Icc_subset_Ici_self)
       (by simp only [h0, hZ0]) (right_mem_Icc.2 ht.1)
   refine ⟨h1, fun s ↦ ?_⟩
-  have hNt := hZ.normalised (hZ0 ▸ hN) ht.1 s
-  have h2 := log_rnDeriv_tilted_left_self (μ := M.μ) (integrable_exp_of_bdd
-    ((Z t).isBdd.section_right s).1 fun a ↦ (Z t).abs_apply_le _)
-  rw [h1, (M.isGibbs_policyB (Z t)).2 s]
-  filter_upwards [h2] with a ha
-  rw [llr, ha, hNt, Real.log_one, sub_zero]
+  rw [h1]
+  exact (llr_policyB_ae (hZ.normalised (hZ0 ▸ hN) ht.1) s).symm
 
 /-! ### Convergence -/
 
@@ -460,6 +327,18 @@ theorem linear_convergence_frFlow [MeasurableSpace.CountablyGenerated A]
   have h1 := (h t ⟨ht.le, by linarith⟩).1
   rw [V_congr h1, h0, h1]
   exact linear_convergence hZ hs ρ ht
+
+omit [∀ t, IsMarkovKernel (κ' t)] in
+/-- **Remark 2.9**, for the Fisher–Rao flow: `V^{π_t}_τ(s) → V^*_τ(s)` as `t → ∞`, for every
+`s ∈ S`. -/
+theorem tendsto_V_frFlow [MeasurableSpace.CountablyGenerated A] (hκ : M.IsFRFlow (Ici 0) κ)
+    (s : S) : Filter.Tendsto (fun t ↦ M.V (κ t) s) Filter.atTop (𝓝 (M.optV s)) := by
+  obtain ⟨Z₀, h0, -⟩ := (hκ.memPiMu 0 (mem_Ici.2 le_rfl)).exists_normalised
+  obtain ⟨Z, ⟨hZ0, hZ⟩, -⟩ := exists_unique_mdFlow (M := M) Z₀
+  refine (tendsto_V hZ s).congr' ?_
+  filter_upwards [Filter.eventually_ge_atTop 0] with t ht
+  rw [V_congr ((hκ.mono Icc_subset_Ici_self).eqOn_Icc (hZ.isFRFlow.mono Icc_subset_Ici_self)
+    (by simp only [h0, hZ0]) (right_mem_Icc.2 ht))]
 
 end Flow
 
